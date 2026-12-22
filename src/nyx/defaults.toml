@@ -1,0 +1,31 @@
+# Approved local Ollama IDs only. Demo needs no service.
+endpoint = "http://127.0.0.1:11434"
+models = []
+serial = false # true only with a dedicated single-slot server
+context = 4096
+# Dedicated absolute read-only evidence directories. Use single quotes on Windows.
+roots = []
+background = true
+chat_hits = 5
+research_hits = 15
+# Durations in seconds
+deadline = 90
+stall = 20
+tool_deadline = 10
+lease = 30
+cool_seconds = 10
+# RAM utilization percentages
+high = 85
+low = 75
+# Investigation limits and shared daily token allowance
+max_steps = 8
+max_attempts = 12
+max_tools = 8
+tokens = 24000
+active_seconds = 600
+daily = 60000
+max_active = 2
+# Local hours. Equal values disable quiet time.
+quiet_start = 0
+quiet_end = 0
+

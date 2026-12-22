@@ -1,0 +1,20 @@
+name: offline
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --group dev
+      - run: uv run ruff check
+      - run: uv run mypy src
+      - run: uv run pytest -m "not live"
+      - run: uv run nyx init --profile demo
+      - run: uv run nyx doctor --profile demo
+
