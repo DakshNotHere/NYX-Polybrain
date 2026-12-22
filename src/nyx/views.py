@@ -1,0 +1,260 @@
+"""Application boundary shared by local HTTP and unattended evaluation."""
+
+import json
+
+from .core import Profile, digest, encode, uid
+from .execution import safe_text
+from .providers import ProviderError, resources
+from .routing import ROLES
+
+
+def decode_rows(rows):
+    for row in rows:
+        for key in ("data", "profile", "state", "refs", "route", "result", "usage"):
+            if row.get(key):
+                row[key] = json.loads(row[key])
+    return rows
+
+
+class Views:
+    def __init__(self, store, memory, provider):
+        self.s = store
+        self.mem = memory
+        self.provider = provider
+        self.active = None
+        self.problem = None
+        self.pressure = False
+
+    def inspect(self, path, data):
+        s = self.s
+        limit = data.get("limit", 50)
+        offset = data.get("offset", 0)
+        if path == "/status":
+            models = {}
+            for role in ROLES:
+                try:
+                    models[role] = self.provider.route(role)
+                except ProviderError:
+                    models[role] = None
+            return {
+                **s.control(),
+                "profile": s.cfg.profile,
+                "models": models,
+                "worker": self.active["kind"] if self.active else "idle",
+                "resources": resources(),
+                "pressure": self.pressure,
+                "quarantine": self.provider.quarantined,
+                "error": self.problem,
+                "configuration": digest(s.cfg.model_dump(mode="json"))[:12],
+                "usage": s.rows("select * from daily order by day desc limit 1"),
+            }
+        if path == "/events":
+            rows = s.rows(
+                "select * from events where id>? order by id limit 100",
+                data.get("cursor", 0),
+            )
+            for event in decode_rows(rows):
+                if event["type"] == "delta":
+                    matches = s.rows(
+                        "select * from turns where id=?", event["data"]["id"]
+                    )
+                    turn = matches[0] if matches else None
+                    event["data"]["text"] = (
+                        turn["text"]
+                        if turn
+                        and all(self.mem.valid(k) for k in json.loads(turn["refs"]))
+                        else ""
+                    )
+            return {"items": rows}
+        if path.startswith("/sources/"):
+            return self.mem.read(path.split("/")[-1])
+        if path == "/memories":
+            return {"items": self.mem.list(limit, offset)}
+        if path == "/turns":
+            rows = s.rows(
+                "select * from turns where session=? order by rowid desc limit ? offset ?",
+                data.get("session", "main"),
+                limit,
+                offset,
+            )
+            rows.reverse()
+        elif path in (
+            "/profiles",
+            "/actions",
+            "/intentions",
+            "/findings",
+            "/deliveries",
+            "/runs",
+            "/reviews",
+            "/checkpoints",
+        ):
+            rows = s.rows(
+                f"select * from {path[1:]} order by rowid desc limit ? offset ?",
+                limit,
+                offset,
+            )
+        else:
+            raise LookupError
+        for r in decode_rows(rows):
+            if (
+                r.get("refs")
+                and path
+                in ("/findings", "/deliveries", "/turns", "/intentions", "/reviews")
+                and not all(self.mem.valid(ref) for ref in r["refs"])
+            ):
+                keep = {
+                    k: r[k]
+                    for k in ("id", "revision", "refs", "role", "priority")
+                    if k in r
+                }
+                r.clear()
+                r.update(keep, status="stale", text="[Evidence unavailable]")
+        return {"items": rows}
+
+    def mutate(self, path, data):
+        s = self.s
+        ctrl = s.control()
+        parts = path.strip("/").split("/")
+        if ctrl["mode"] == "stopped" and path != "/controls":
+            raise RuntimeError("stopped")
+        if path == "/turns":
+            session = data.get("session", "main")
+            key, answer = uid(), uid()
+            text = data["text"].strip()
+            if not text:
+                raise ValueError("empty turn")
+            ref = self.mem.add(text, "statement", "turn/" + key)
+            s.q("insert or ignore into sessions values(?,?,null)", (session, s.now()))
+            for id, role, msg, status, source in (
+                (key, "user", text, "final", ref),
+                (answer, "assistant", "", "queued", None),
+            ):
+                s.q(
+                    "insert into turns(id,session,role,text,status,ts,source) values(?,?,?,?,?,?,?)",
+                    (id, session, role, msg, status, s.now(), source),
+                )
+            s.enqueue("chat", {"turn": key, "answer": answer, "session": session})
+            return {"id": key, "answer": answer, "status": "accepted"}
+        if path == "/controls":
+            if data["revision"] != ctrl["revision"]:
+                raise RuntimeError("stale")
+            mode = {"pause": "paused", "stop": "stopped", "resume": "running"}[
+                data["action"]
+            ]
+            if ctrl["mode"] == "stopped" and mode != "running":
+                raise RuntimeError("stopped")
+            for t in s.rows("select * from tasks where status='running'"):
+                if t["kind"] != "chat" or mode == "stopped":
+                    s.release(t, "control")
+            s.q("update controls set mode=?,revision=revision+1,epoch=epoch+1", (mode,))
+            return s.control()
+        if path == "/profiles":
+            profile = Profile.model_validate(data["profile"])
+            if not safe_text(profile.model_dump_json()):
+                raise PermissionError
+            key = uid()
+            s.q(
+                "insert into profiles select ?,?,0,max(revision)+1,? from profiles",
+                (key, profile.model_dump_json(), s.now()),
+            )
+            return {"id": key}
+        key = parts[1]
+        if parts[0] == "profiles":
+            s.get("profiles", key)
+            s.q("update profiles set active=0")
+            s.q("update profiles set active=1 where id=?", (key,))
+            return {"id": key, "active": True}
+        if parts[0] == "deliveries":
+            s.get("deliveries", key)
+            s.q("update deliveries set status='acknowledged' where id=?", (key,))
+            return {"id": key, "status": "acknowledged"}
+
+        if parts[0] == "intentions":
+            item = s.get("intentions", key)
+            if item["revision"] != data["revision"] or item["status"] in (
+                "completed",
+                "cancelled",
+                "archived",
+            ):
+                raise RuntimeError("inactive")
+            action = data["action"]
+            if action == "reprioritize":
+                priority = data["priority"]
+                s.q(
+                    "update intentions set priority=?,revision=revision+1 where id=?",
+                    (priority, key),
+                )
+                s.q("update tasks set priority=? where intention=?", (priority, key))
+            else:
+                if action == "resume" and item["status"] not in ("paused", "blocked"):
+                    raise RuntimeError("already active")
+                status = {"pause": "paused", "resume": "queued", "cancel": "cancelled"}[
+                    action
+                ]
+                for t in s.rows(
+                    "select * from tasks where intention=? and status='running'", key
+                ):
+                    s.release(t, action, status)
+                s.q(
+                    "update intentions set status=?,error=null,revision=revision+1 where id=?",
+                    (status, key),
+                )
+                s.q(
+                    "update tasks set status=?,due=?,errors=0 where intention=? and status!='completed'",
+                    (status, s.now(), key),
+                )
+            return {"id": key, "revision": s.get("intentions", key)["revision"]}
+        if parts[0] == "memories":
+            forget = parts[2] == "forget"
+            affected = self.mem.affected(key, forget=forget)
+            result = {"affected": affected}
+            if not data.get("preview", True):
+                if forget:
+                    self.mem.forget(key)
+                else:
+                    result["id"] = self.mem.correct(key, data["text"])
+                self.invalidate(affected)
+            return result
+        raise LookupError("unknown operation")
+
+    def invalidate(self, affected):
+        s = self.s
+        bad = set(affected)
+        for t in s.rows("select * from tasks where status='running'"):
+            s.release(t, "memory changed")
+        for r in s.rows("select * from turns"):
+            if r["source"] in bad or bad.intersection(json.loads(r["refs"])):
+                s.q(
+                    "update turns set text='',status='withdrawn' where id=?", (r["id"],)
+                )
+                s.q(
+                    "update tasks set status='cancelled' where json_extract(payload,'$.turn')=?",
+                    (r["id"],),
+                )
+        for r in s.rows("select * from intentions"):
+            if bad.intersection(
+                json.loads(r["refs"]) + json.loads(r["state"]).get("sources", [])
+            ):
+                k = r["id"]
+                s.q(
+                    "update intentions set title='Withdrawn',reason='',state='{}',completion='',status='archived',revision=revision+1 where id=?",
+                    (k,),
+                )
+                s.q("update tasks set status='cancelled' where intention=?", (k,))
+                for table in ("findings", "reviews", "deliveries"):
+                    s.q(f"delete from {table} where intention=?", (k,))
+
+    def change(self, path, data):
+        s = self.s
+        with s.tx():
+            rid = data["request_id"]
+            signature = digest([path, data])
+            saved = s.rows("select * from requests where id=?", rid)
+            if saved:
+                if saved[0]["signature"] != signature:
+                    raise RuntimeError("request id reused")
+                return json.loads(saved[0]["response"]), False
+            result = self.mutate(path, data)
+            s.q("insert into requests values(?,?,?)", (rid, signature, encode(result)))
+            s.event("mutation", "owner", resource=path.split("/")[1])
+            return result, True
