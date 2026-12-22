@@ -1,8 +1,10 @@
 import sqlite3
+
 import pytest
 from filelock import Timeout
+
 from nyx.core import Settings
-from nyx.store import Store, Limit
+from nyx.store import Limit, Store
 
 
 class Time:

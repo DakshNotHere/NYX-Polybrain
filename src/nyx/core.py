@@ -88,6 +88,8 @@ class Settings(BaseModel):
         if self.high <= self.low:
             raise ValueError("memory thresholds overlap")
         for root in self.roots:
+            if root.anchor.startswith(("\\\\", "//")):
+                raise ValueError("local roots required")
             r = root.resolve()
             if (
                 not root.is_absolute()

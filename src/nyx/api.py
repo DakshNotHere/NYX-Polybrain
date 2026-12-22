@@ -1,0 +1,351 @@
+"""Loopback-only browser boundary for NYX."""
+
+import asyncio
+import json
+import re
+import secrets
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any, Literal, Protocol
+from uuid import uuid4
+
+from fastapi import FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from starlette.exceptions import HTTPException
+
+HUD = Path(__file__).with_name("hud")
+Record = dict[str, Any]
+Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,128}$")]
+Text = Annotated[
+    str, StringConstraints(min_length=1, max_length=16000, strip_whitespace=True)
+]
+Origin = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::([0-9]{1,5}))?")
+
+
+class RuntimePort(Protocol):
+    async def start(self) -> None: ...
+    async def close(self) -> None: ...
+    async def request(self, method: str, path: str, data: Record) -> Record: ...
+
+
+class Payload(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Pair(Payload):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=512)]
+
+
+class Mutation(Payload):
+    request_id: Identifier
+
+
+class Turn(Mutation):
+    session: Identifier = "main"
+    text: Text
+
+
+class Control(Mutation):
+    revision: int = Field(ge=0)
+    action: Literal["pause", "resume", "stop"]
+
+
+class Intention(Mutation):
+    revision: int = Field(ge=0)
+    action: Literal["pause", "resume", "cancel", "reprioritize"]
+    priority: int | None = Field(default=None, ge=0, le=10)
+
+
+class Forget(Mutation):
+    preview: bool = True
+
+
+class Correction(Forget):
+    text: Text
+
+
+class Identity(Payload):
+    core: Text
+    provenance: Text
+    rules: dict[str, str]
+    preferences: dict[str, str]
+
+
+class Profile(Mutation):
+    profile: Identity
+
+
+class Page(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    offset: int = Field(default=0, ge=0, le=2**31 - 1)
+    limit: int = Field(default=50, ge=1, le=100)
+
+
+class TurnPage(Page):
+    session: Identifier = "main"
+
+
+def _error(request: Request, status: int, code: str) -> JSONResponse:
+    return JSONResponse(
+        {
+            "request_id": request.state.request_id,
+            "code": code,
+            "retryable": status in (409, 429, 503),
+        },
+        status_code=status,
+    )
+
+
+def _same_origin(request: Request) -> bool:
+    headers = request.headers
+    hosts = headers.getlist("host")
+    if len(hosts) != 1:
+        return False
+    host = hosts[0].lower()
+    match = Origin.fullmatch(host)
+    if not match:
+        return False
+    server = request.scope.get("server")
+    if server and server[1] and int(match[1] or 80) != server[1]:
+        return False
+    origins = headers.getlist("origin")
+    if request.method not in {"GET", "HEAD"} and not origins:
+        return False
+    if origins and origins != [f"http://{host}"]:
+        return False
+    return headers.get("sec-fetch-site", "none") in {"same-origin", "none"}
+
+
+def _equal(left: str, right: str) -> bool:
+    return secrets.compare_digest(left.encode(), right.encode())
+
+
+async def _stream(
+    runtime: RuntimePort, cursor: int, once: bool, closing: asyncio.Event
+) -> AsyncIterator[str]:
+    """Only JSON in data lines. Never interpolate event types as SSE fields."""
+    heartbeat = time.monotonic()
+    # Limit drain time when Uvicorn receives a normal shutdown signal.
+    deadline = heartbeat + 20
+    while not closing.is_set() and time.monotonic() < deadline:
+        try:
+            batch = await runtime.request("GET", "/events", {"cursor": cursor})
+        except Exception:  # noqa: BLE001 - suppress internal errors at transport boundary
+            yield "event: unavailable\ndata: {}\n\n"
+            return
+        gap = bool(batch.get("gap"))
+        for event in batch["items"]:
+            seq = int(event["id"])
+            if seq <= cursor:
+                continue
+            if gap or seq != cursor + 1:
+                yield "event: snapshot\ndata: {}\n\n"
+                gap = False
+            yield f"id: {seq}\nevent: update\ndata: {json.dumps(event)}\n\n"
+            cursor = seq
+        if gap:
+            yield "event: snapshot\ndata: {}\n\n"
+        if once:
+            return
+        if time.monotonic() - heartbeat > 10:
+            yield ": alive\n\n"
+            heartbeat = time.monotonic()
+        await asyncio.sleep(0.15)
+
+
+def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
+    """Bind on loopback in a single worker. Credentials die with this instance."""
+    if not pairing_code.strip():
+        raise ValueError("A one-time pairing code is required")
+    token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+    closing = asyncio.Event()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await runtime.start()
+        try:
+            yield
+        finally:
+            await runtime.close()
+
+    app = FastAPI(
+        title="NYX",
+        version="1.0",
+        lifespan=lifespan,
+        openapi_url=None,
+        redirect_slashes=False,
+    )
+
+    def guard(request: Request) -> JSONResponse | None:
+        if not _same_origin(request):
+            return _error(request, 403, "invalid_origin")
+        path = request.url.path
+        mutation = request.method not in {"GET", "HEAD"}
+        if path not in ("/", "/app.js", "/app.css", "/v1/pair"):
+            auth = request.headers.getlist("authorization")
+            if pairing_code or len(auth) != 1 or not _equal(auth[0], f"Bearer {token}"):
+                return _error(request, 401, "pair_required")
+            if mutation and not _equal(request.headers.get("x-nyx-csrf", ""), csrf):
+                return _error(request, 403, "invalid_csrf")
+        if mutation:
+            length = request.headers.get("content-length", "")
+            media = request.headers.get("content-type", "").partition(";")[0]
+            if (
+                "transfer-encoding" in request.headers
+                or not re.fullmatch("[0-9]{1,6}", length)
+                or int(length) > 131072
+                or media.lower() != "application/json"
+                or request.url.query
+            ):
+                return _error(request, 422, "json_body_required")
+        return None
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next: Any) -> Any:
+        request.state.request_id = str(uuid4())
+        try:
+            result = guard(request) or await call_next(request)
+        except Exception:  # noqa: BLE001 - never echo private runtime data to the HUD
+            result = _error(request, 503, "runtime_unavailable")
+        result.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "Content-Security-Policy": (
+                    "default-src 'none'; style-src 'self'; script-src 'self'; "
+                    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+                ),
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Referrer-Policy": "no-referrer",
+                "Cross-Origin-Resource-Policy": "same-origin",
+                "X-Request-ID": request.state.request_id,
+            }
+        )
+        return result
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, _: RequestValidationError) -> JSONResponse:
+        return _error(request, 422, "invalid_input")
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        return _error(request, exc.status_code, "invalid_route")
+
+    async def call(request: Request, payload: Payload | Page | None = None) -> Any:
+        data = payload.model_dump(exclude_none=True) if payload else {}
+        if isinstance(payload, Mutation):
+            request.state.request_id = payload.request_id
+        try:
+            result = await runtime.request(
+                request.method, request.url.path.removeprefix("/v1"), data
+            )
+            if isinstance(payload, Control) and payload.action == "stop":
+                closing.set()
+            return result
+        except PermissionError:
+            return _error(request, 403, "scope_denied")
+        except LookupError:
+            return _error(request, 404, "not_found")
+        except RuntimeError:
+            return _error(request, 409, "state_conflict")
+        except ValueError:
+            return _error(request, 422, "invalid_input")
+        except (ConnectionError, TimeoutError, OSError):
+            return _error(request, 503, "runtime_unavailable")
+
+    @app.get("/")
+    async def home() -> FileResponse:
+        return FileResponse(HUD / "index.html", media_type="text/html")
+
+    @app.get("/app.js")
+    async def javascript() -> FileResponse:
+        return FileResponse(HUD / "app.js", media_type="text/javascript")
+
+    @app.get("/app.css")
+    async def css() -> FileResponse:
+        return FileResponse(HUD / "app.css", media_type="text/css")
+
+    @app.post("/v1/pair")
+    async def pair(request: Request, data: Pair) -> Any:
+        nonlocal pairing_code
+        if not pairing_code or not _equal(pairing_code, data.code):
+            return _error(request, 403, "pair_refused")
+        # Compare and consume without an await to prevent concurrent exchanges.
+        pairing_code = ""
+        return {"token": token, "csrf": csrf}
+
+    @app.get("/v1/status")
+    async def status(request: Request) -> Any:
+        return await call(request)
+
+    @app.get("/v1/events")
+    async def events(
+        request: Request,
+        cursor: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
+        once: bool = False,
+    ) -> Any:
+        previous = request.headers.get("last-event-id")
+        if previous is not None:
+            if not re.fullmatch("[0-9]{1,19}", previous) or int(previous) >= 2**63:
+                return _error(request, 422, "invalid_cursor")
+            cursor = int(previous)
+        return StreamingResponse(
+            _stream(runtime, cursor, once, closing), media_type="text/event-stream"
+        )
+
+    @app.get("/v1/turns")
+    async def turns(request: Request, page: Annotated[TurnPage, Query()]) -> Any:
+        return await call(request, page)
+
+    @app.post("/v1/turns", status_code=202)
+    async def converse(request: Request, data: Turn) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/controls", status_code=202)
+    async def control(request: Request, data: Control) -> Any:
+        return await call(request, data)
+
+    @app.get("/v1/sources/{key}")
+    async def source(request: Request, key: Identifier) -> Any:
+        return await call(request)
+
+    @app.patch("/v1/intentions/{key}")
+    async def adjust(request: Request, key: Identifier, data: Intention) -> Any:
+        if (data.action == "reprioritize") != (data.priority is not None):
+            return _error(request, 422, "invalid_priority")
+        return await call(request, data)
+
+    @app.post("/v1/memories/{key}/forget")
+    async def forget(request: Request, key: Identifier, data: Forget) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/memories/{key}/correct")
+    async def correct(request: Request, key: Identifier, data: Correction) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/profiles")
+    async def save(request: Request, data: Profile) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/profiles/{key}/activate")
+    @app.post("/v1/deliveries/{key}/ack")
+    async def confirm(request: Request, key: Identifier, data: Mutation) -> Any:
+        return await call(request, data)
+
+    @app.get("/v1/runs")
+    @app.get("/v1/reviews")
+    @app.get("/v1/checkpoints")
+    @app.get("/v1/actions")
+    @app.get("/v1/intentions")
+    @app.get("/v1/findings")
+    @app.get("/v1/memories")
+    @app.get("/v1/profiles")
+    @app.get("/v1/deliveries")
+    async def listing(request: Request, page: Annotated[Page, Query()]) -> Any:
+        return await call(request, page)
+
+    return app

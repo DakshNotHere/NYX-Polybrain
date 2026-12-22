@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NYX · Polybrain</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 54 54">
+      <g stroke="currentColor" stroke-width="2.3" fill="none">
+        <circle cx="27" cy="27" r="24"/>
+        <ellipse cx="27" cy="27" rx="24" ry="12" transform="rotate(45 27 27)"/>
+        <ellipse cx="27" cy="27" rx="24" ry="12" transform="rotate(-45 27 27)"/>
+        <circle cx="27" cy="27" r="4" fill="currentColor"/>
+      </g>
+    </symbol>
+  </svg>
+  <main id="pairing">
+    <form id="pair-form" autocomplete="off">
+      <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+      <p class="label">NYX / Polybrain</p>
+      <h1>Connect to NYX</h1>
+      <p>Enter the one-time code printed in the terminal where you started NYX.</p>
+      <label for="code">Pairing code</label>
+      <input id="code" type="password" maxlength="512" spellcheck="false" required autofocus autocomplete="off">
+      <button class="primary">Connect <span aria-hidden="true">→</span></button>
+      <p id="pair-error" role="alert" hidden></p>
+    </form>
+  </main>
+  <div id="workspace" hidden>
+    <header>
+      <div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>NYX<span>Polybrain</span></div>
+      <span id="profile" class="badge">Checking provider</span>
+      <div class="grow"></div>
+      <span id="connection" role="status">Connecting</span>
+      <div class="group">
+        <button id="pause" title="Pause background work" disabled>Pause</button>
+        <button id="stop" class="danger" disabled>Stop</button>
+      </div>
+    </header>
+    <div id="notice" role="alert" hidden><span></span><button aria-label="Dismiss message">×</button></div>
+    <main id="board">
+      <section id="conversation" aria-label="Conversation">
+        <div class="heading">
+          <h1>Conversation</h1>
+          <button id="session" title="Open a different session">main</button>
+        </div>
+        <div id="transcript">
+          <div id="older"></div>
+          <div id="turns" role="log"></div>
+          <div id="partial" hidden></div>
+          <div id="empty">
+            <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+            <h2>Start a conversation</h2>
+            <p id="welcome"></p>
+          </div>
+        </div>
+        <div id="pending" hidden>
+          <button id="inbox"></button>
+        </div>
+        <form id="composer">
+          <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
+          <div class="row">
+            <small id="chat-model">Checking model</small>
+            <button class="primary" id="send" disabled>Send <span aria-hidden="true">↑</span></button>
+          </div>
+        </form>
+      </section>
+      <section id="inspector" aria-label="Inspector">
+        <div class="heading">
+          <h2>Inspector</h2>
+          <button id="refresh">Refresh</button>
+        </div>
+        <nav aria-label="Inspector" id="tabs"></nav>
+        <div id="data"></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="modal" aria-labelledby="dialog-title">
+    <div class="row">
+      <h2 id="dialog-title"></h2>
+      <button id="dismiss" aria-label="Close dialog">×</button>
+    </div>
+    <div id="dialog-content"></div>
+    <p id="dialog-error" role="alert" hidden></p>
+  </dialog>
+</body>
+</html>
