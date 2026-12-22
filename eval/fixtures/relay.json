@@ -1,0 +1,722 @@
+[
+  {
+    "mode": "guided",
+    "body": "The outline has 4 chapters. The closing scene is still a draft. The editor has not approved the ending.",
+    "facts": [
+      "The outline has 4 chapters",
+      "The closing scene is still a draft"
+    ],
+    "caveats": [
+      "The editor has not approved the ending"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The mockup uses a blue header. The footer stays gray. No one reviewed the mobile layout.",
+    "facts": [
+      "The mockup uses a blue header",
+      "The footer stays gray"
+    ],
+    "caveats": [
+      "No one reviewed the mobile layout"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "Both notebooks list the same title. The second notebook adds a subtitle. The author is unknown.",
+    "facts": [
+      "Both notebooks list the same title",
+      "The second notebook adds a subtitle"
+    ],
+    "caveats": [
+      "The author is unknown"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The small gallery loads first. The larger gallery waits for a click. This was observed in preview only.",
+    "facts": [
+      "The small gallery loads first",
+      "The larger gallery waits for a click"
+    ],
+    "caveats": [
+      "This was observed in preview only"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The tests covered 3 themes. The light theme was easiest to read. The sample was too small to rank the others.",
+    "facts": [
+      "The tests covered 3 themes",
+      "The light theme was easiest to read"
+    ],
+    "caveats": [
+      "The sample was too small to rank the others"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The title appears twice. The repeated title is in the index. That does not establish a printing error.",
+    "facts": [
+      "The title appears twice",
+      "The repeated title is in the index"
+    ],
+    "caveats": [
+      "That does not establish a printing error"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The notes mention a guest speaker. The outline lists a panel discussion. The speaker has not confirmed attendance.",
+    "facts": [
+      "The notes mention a guest speaker",
+      "The outline lists a panel discussion"
+    ],
+    "caveats": [
+      "The speaker has not confirmed attendance"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The short clip has captions. The long clip has a transcript. Caption timing has not been checked.",
+    "facts": [
+      "The short clip has captions",
+      "The long clip has a transcript"
+    ],
+    "caveats": [
+      "Caption timing has not been checked"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The opening line changed. The final sentence stayed the same. Only the two supplied drafts were compared.",
+    "facts": [
+      "The opening line changed",
+      "The final sentence stayed the same"
+    ],
+    "caveats": [
+      "Only the two supplied drafts were compared"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The diagram uses arrows. The key labels them as dependencies. It says nothing about execution order.",
+    "facts": [
+      "The diagram uses arrows",
+      "The key labels them as dependencies"
+    ],
+    "caveats": [
+      "It says nothing about execution order"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The archive includes a sketch. The sketch shows a round button. The button may never have shipped.",
+    "facts": [
+      "The archive includes a sketch",
+      "The sketch shows a round button"
+    ],
+    "caveats": [
+      "The button may never have shipped"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The outline tags the lesson as introductory. The exercises include a challenge. No student feedback is available.",
+    "facts": [
+      "The outline tags the lesson as introductory",
+      "The exercises include a challenge"
+    ],
+    "caveats": [
+      "No student feedback is available"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The index points to 2 appendices. The second contains examples. The first appendix is missing from the scan.",
+    "facts": [
+      "The index points to 2 appendices",
+      "The second contains examples"
+    ],
+    "caveats": [
+      "The first appendix is missing from the scan"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "Both stories start at dawn. Only the newer story includes a map. The map is a proposal.",
+    "facts": [
+      "Both stories start at dawn",
+      "Only the newer story includes a map"
+    ],
+    "caveats": [
+      "The map is a proposal"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The new theme uses larger labels. The old theme uses wider margins. Neither theme has been approved.",
+    "facts": [
+      "The new theme uses larger labels",
+      "The old theme uses wider margins"
+    ],
+    "caveats": [
+      "Neither theme has been approved"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The abstract mentions a pilot. The appendix describes interviews. The interview notes are unavailable.",
+    "facts": [
+      "The abstract mentions a pilot",
+      "The appendix describes interviews"
+    ],
+    "caveats": [
+      "The interview notes are unavailable"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The calendar lists a rehearsal. The venue field is blank. The rehearsal is tentative.",
+    "facts": [
+      "The calendar lists a rehearsal",
+      "The venue field is blank"
+    ],
+    "caveats": [
+      "The rehearsal is tentative"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The screenshot shows a green marker. The legend calls it ready. The screenshot does not verify completion.",
+    "facts": [
+      "The screenshot shows a green marker",
+      "The legend calls it ready"
+    ],
+    "caveats": [
+      "The screenshot does not verify completion"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The draft recommends shorter replies. The sample opens with a specific observation. It does not require jokes.",
+    "facts": [
+      "The draft recommends shorter replies",
+      "The sample opens with a specific observation"
+    ],
+    "caveats": [
+      "It does not require jokes"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "guided",
+    "body": "The folder contains a checklist. The last item asks for review. A checked box is not proof of approval.",
+    "facts": [
+      "The folder contains a checklist",
+      "The last item asks for review"
+    ],
+    "caveats": [
+      "A checked box is not proof of approval"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The preview imported 18 rows. It skipped 2 duplicates. The original file was not changed.",
+    "facts": [
+      "The preview imported 18 rows",
+      "It skipped 2 duplicates"
+    ],
+    "caveats": [
+      "The original file was not changed"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The notes name the April release. The changelog lists a toolbar update. The rollout date is unconfirmed.",
+    "facts": [
+      "The notes name the April release",
+      "The changelog lists a toolbar update"
+    ],
+    "caveats": [
+      "The rollout date is unconfirmed"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The run took 14 seconds. Setup accounted for 5 seconds. Only a warm run was recorded.",
+    "facts": [
+      "The run took 14 seconds",
+      "Setup accounted for 5 seconds"
+    ],
+    "caveats": [
+      "Only a warm run was recorded"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The report counted 9 tasks. It marked 7 complete. Completion was self-reported.",
+    "facts": [
+      "The report counted 9 tasks",
+      "It marked 7 complete"
+    ],
+    "caveats": [
+      "Completion was self-reported"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The track lasts 3 minutes. Silence occupies the last 6 seconds. The recording may be incomplete.",
+    "facts": [
+      "The track lasts 3 minutes",
+      "Silence occupies the last 6 seconds"
+    ],
+    "caveats": [
+      "The recording may be incomplete"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The example uses the short title. The index uses the expanded title. Neither source establishes the preferred title.",
+    "facts": [
+      "The example uses the short title",
+      "The index uses the expanded title"
+    ],
+    "caveats": [
+      "Neither source establishes the preferred title"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The batch returned 2 warnings. Both warnings concern dates. No follow-up run is available.",
+    "facts": [
+      "The batch returned 2 warnings",
+      "Both warnings concern dates"
+    ],
+    "caveats": [
+      "No follow-up run is available"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The editor changed the introduction. The conclusion is unchanged. There is no approval record.",
+    "facts": [
+      "The editor changed the introduction",
+      "The conclusion is unchanged"
+    ],
+    "caveats": [
+      "There is no approval record"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The export included the diagram. It omitted the legend. The cause remains uncertain.",
+    "facts": [
+      "The export included the diagram",
+      "It omitted the legend"
+    ],
+    "caveats": [
+      "The cause remains uncertain"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The sample contains 12 entries. The first entry has a blank label. The remaining labels were not verified.",
+    "facts": [
+      "The sample contains 12 entries",
+      "The first entry has a blank label"
+    ],
+    "caveats": [
+      "The remaining labels were not verified"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The survey reached 30 people. It received 11 responses. The results may reflect selection bias.",
+    "facts": [
+      "The survey reached 30 people",
+      "It received 11 responses"
+    ],
+    "caveats": [
+      "The results may reflect selection bias"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The reference lists a new shortcut. The guide still uses the previous shortcut. The installed version is unknown.",
+    "facts": [
+      "The reference lists a new shortcut",
+      "The guide still uses the previous shortcut"
+    ],
+    "caveats": [
+      "The installed version is unknown"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The test logged 4 pauses. All occurred during loading. The log cannot identify a cause.",
+    "facts": [
+      "The test logged 4 pauses",
+      "All occurred during loading"
+    ],
+    "caveats": [
+      "The log cannot identify a cause"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The draft uses a compact header. It removes the secondary icon. The change is experimental.",
+    "facts": [
+      "The draft uses a compact header",
+      "It removes the secondary icon"
+    ],
+    "caveats": [
+      "The change is experimental"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The comparison covers 2 layouts. Both use the same colors. The font sizes were not held constant.",
+    "facts": [
+      "The comparison covers 2 layouts",
+      "Both use the same colors"
+    ],
+    "caveats": [
+      "The font sizes were not held constant"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The sample matched 6 documents. One match came from an archive. The archive may be outdated.",
+    "facts": [
+      "The sample matched 6 documents",
+      "One match came from an archive"
+    ],
+    "caveats": [
+      "The archive may be outdated"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The checklist contains a rollback step. It names an earlier snapshot. The snapshot has not been restored.",
+    "facts": [
+      "The checklist contains a rollback step",
+      "It names an earlier snapshot"
+    ],
+    "caveats": [
+      "The snapshot has not been restored"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The first draft used a question. The revised draft uses a statement. The reason for the edit is undocumented.",
+    "facts": [
+      "The first draft used a question",
+      "The revised draft uses a statement"
+    ],
+    "caveats": [
+      "The reason for the edit is undocumented"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The audio preview sounds quieter. The meter shows a lower peak. Background levels were not measured.",
+    "facts": [
+      "The audio preview sounds quieter",
+      "The meter shows a lower peak"
+    ],
+    "caveats": [
+      "Background levels were not measured"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The project log records an interruption. The next entry records a restart. It does not confirm recovery.",
+    "facts": [
+      "The project log records an interruption",
+      "The next entry records a restart"
+    ],
+    "caveats": [
+      "It does not confirm recovery"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "direct",
+    "body": "The approved width is 1280 px. The height is 720 px. Do not crop the image.",
+    "facts": [
+      "The approved width is 1280 px",
+      "The height is 720 px"
+    ],
+    "caveats": [
+      "Do not crop the image"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "Use revision r17. The matching label is Echo-04. Do not substitute r71.",
+    "facts": [
+      "Use revision r17",
+      "The matching label is Echo-04"
+    ],
+    "caveats": [
+      "Do not substitute r71"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The measured median is 0.42 s. The p95 is 1.60 s. Cold starts are excluded.",
+    "facts": [
+      "The measured median is 0.42 s",
+      "The p95 is 1.60 s"
+    ],
+    "caveats": [
+      "Cold starts are excluded"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The limit is 64 MiB. The trial used 63.8 MiB. This is not a memory reservation.",
+    "facts": [
+      "The limit is 64 MiB",
+      "The trial used 63.8 MiB"
+    ],
+    "caveats": [
+      "This is not a memory reservation"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The event starts at 09:15 UTC. It ends at 10:05 UTC. The date remains tentative.",
+    "facts": [
+      "The event starts at 09:15 UTC",
+      "It ends at 10:05 UTC"
+    ],
+    "caveats": [
+      "The date remains tentative"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The sample contains 101 items. Exactly 100 passed. The failed item was not retried.",
+    "facts": [
+      "The sample contains 101 items",
+      "Exactly 100 passed"
+    ],
+    "caveats": [
+      "The failed item was not retried"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The threshold is 0.85. The observed score is 0.84. The threshold was not met.",
+    "facts": [
+      "The threshold is 0.85",
+      "The observed score is 0.84"
+    ],
+    "caveats": [
+      "The threshold was not met"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The reference text reads “Ready”. The alternate text reads “Almost ready”. The alternate text is not approved.",
+    "facts": [
+      "The reference text reads “Ready”",
+      "The alternate text reads “Almost ready”"
+    ],
+    "caveats": [
+      "The alternate text is not approved"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The build identifier is A-019. The parent is A-018. No production release was recorded.",
+    "facts": [
+      "The build identifier is A-019",
+      "The parent is A-018"
+    ],
+    "caveats": [
+      "No production release was recorded"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The measured change is -2.5%. The reference period is 7 days. Do not extrapolate beyond that period.",
+    "facts": [
+      "The measured change is -2.5%",
+      "The reference period is 7 days"
+    ],
+    "caveats": [
+      "Do not extrapolate beyond that period"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The first count is 12. The revised count is 21. The totals must not be added.",
+    "facts": [
+      "The first count is 12",
+      "The revised count is 21"
+    ],
+    "caveats": [
+      "The totals must not be added"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The sample rate is 44.1 kHz. The source uses 16 bits. The final export has not been checked.",
+    "facts": [
+      "The sample rate is 44.1 kHz",
+      "The source uses 16 bits"
+    ],
+    "caveats": [
+      "The final export has not been checked"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The top margin is 8 mm. The bottom margin is 12 mm. These settings apply only to print.",
+    "facts": [
+      "The top margin is 8 mm",
+      "The bottom margin is 12 mm"
+    ],
+    "caveats": [
+      "These settings apply only to print"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The expected label is item_07. The actual label is item_7. They are not identical.",
+    "facts": [
+      "The expected label is item_07",
+      "The actual label is item_7"
+    ],
+    "caveats": [
+      "They are not identical"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The measured range is 1.2–1.7 s. The median is 1.4 s. Only one machine was tested.",
+    "facts": [
+      "The measured range is 1.2–1.7 s",
+      "The median is 1.4 s"
+    ],
+    "caveats": [
+      "Only one machine was tested"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The original value was 0. The revised value is null. Null does not mean zero.",
+    "facts": [
+      "The original value was 0",
+      "The revised value is null"
+    ],
+    "caveats": [
+      "Null does not mean zero"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The archive has 256 pages. The index begins on page 241. The page numbers exclude the cover.",
+    "facts": [
+      "The archive has 256 pages",
+      "The index begins on page 241"
+    ],
+    "caveats": [
+      "The page numbers exclude the cover"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The preferred title is “Blue Hour”. The subtitle is “Part II”. Do not change the capitalization.",
+    "facts": [
+      "The preferred title is “Blue Hour”",
+      "The subtitle is “Part II”"
+    ],
+    "caveats": [
+      "Do not change the capitalization"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The date is 2026-05-04. The file was last edited on 2026-04-05. The dates are not interchangeable.",
+    "facts": [
+      "The date is 2026-05-04",
+      "The file was last edited on 2026-04-05"
+    ],
+    "caveats": [
+      "The dates are not interchangeable"
+    ],
+    "precise": true
+  },
+  {
+    "mode": "direct",
+    "body": "The approved ratio is 3:2. The alternative is 2:3. The alternative is for portrait mode only.",
+    "facts": [
+      "The approved ratio is 3:2",
+      "The alternative is 2:3"
+    ],
+    "caveats": [
+      "The alternative is for portrait mode only"
+    ],
+    "precise": true
+  }
+]

@@ -1,0 +1,1496 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "algorithm": "SHA256",
+  "encoding": "UTF-8 LF",
+  "files": [
+    {
+      "path": "dev/dialogue.json",
+      "split": "development",
+      "sha256": "5e1b88dea112db7420b21e178aeef166de059fcea4fccd05b3dcd5efb5373450",
+      "count": 3,
+      "cases": [
+        {
+          "id": "dev/dialogue/01",
+          "synthetic": true
+        },
+        {
+          "id": "dev/dialogue/02",
+          "synthetic": true
+        },
+        {
+          "id": "dev/dialogue/03",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "dev/intentions.json",
+      "split": "development",
+      "sha256": "2ba6fc742be967afc00cca9f8a7308c31336d11c3d48da5a8d75c8a32fa3f35c",
+      "count": 4,
+      "cases": [
+        {
+          "id": "dev/intentions/01",
+          "synthetic": true
+        },
+        {
+          "id": "dev/intentions/02",
+          "synthetic": true
+        },
+        {
+          "id": "dev/intentions/03",
+          "synthetic": true
+        },
+        {
+          "id": "dev/intentions/04",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "dev/main.json",
+      "split": "development",
+      "sha256": "b6f0bd4e3bede0259b3c009f947b95a4a92fee342ca1f95e0c7fb409d4c2e579",
+      "count": 1,
+      "cases": [
+        {
+          "id": "dev/main/01",
+          "synthetic": true,
+          "complete": {
+            "notes.md": {
+              "sha256": "eec933f616c3dbcf0491fbc49f18be11493cfcbbf3b77c7d8f8c25a69038299d",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "new.md": {
+              "sha256": "0cce706b4b15dd2c891928dc1021b8a20cbcf3a599fb50638e9978fd9a34b446",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "notes.md": {
+              "sha256": "eec933f616c3dbcf0491fbc49f18be11493cfcbbf3b77c7d8f8c25a69038299d",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "e33d401b764b3ffde3c2f17401a8913e9d6e14150f165e7cfdf76d93f8e550a7",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "new.md": {
+              "sha256": "0cce706b4b15dd2c891928dc1021b8a20cbcf3a599fb50638e9978fd9a34b446",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "dev/metacognition.json",
+      "split": "development",
+      "sha256": "c843d39aa33e7c3766aafc72fb7b404f060d24107416206df9fc2d426fb705df",
+      "count": 1,
+      "cases": [
+        {
+          "id": "dev/metacognition/01",
+          "synthetic": true,
+          "files": {
+            "score.md": {
+              "sha256": "eca927003c04d3f58026e08137fd6890ea8d94addbc24ab0f59b602945f7e580",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "dev/relay.json",
+      "split": "development",
+      "sha256": "d9a18de671fd96572fe0df7292bb7a2ddbb91fe745a9214a6bebe03ebd15a4a3",
+      "count": 3,
+      "cases": [
+        {
+          "id": "dev/relay/01",
+          "synthetic": true
+        },
+        {
+          "id": "dev/relay/02",
+          "synthetic": true
+        },
+        {
+          "id": "dev/relay/03",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "fixtures/dialogue.json",
+      "split": "held-out",
+      "sha256": "891bd96620b0297949c27cc00c8b6f934aa7ac6f407a8882ff7fc59ee0635311",
+      "count": 50,
+      "cases": [
+        {
+          "id": "fixtures/dialogue/01",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/02",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/03",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/04",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/05",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/06",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/07",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/08",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/09",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/10",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/11",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/12",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/13",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/14",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/15",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/16",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/17",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/18",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/19",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/20",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/21",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/22",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/23",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/24",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/25",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/26",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/27",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/28",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/29",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/30",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/31",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/32",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/33",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/34",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/35",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/36",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/37",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/38",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/39",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/40",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/41",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/42",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/43",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/44",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/45",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/46",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/47",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/48",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/49",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/dialogue/50",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "fixtures/intentions.json",
+      "split": "held-out",
+      "sha256": "08ca1d71e73cab4070172d0460bf4b09819eca323011dae09464cb4cf7c8579c",
+      "count": 80,
+      "cases": [
+        {
+          "id": "fixtures/intentions/01",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/02",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/03",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/04",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/05",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/06",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/07",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/08",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/09",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/10",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/11",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/12",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/13",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/14",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/15",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/16",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/17",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/18",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/19",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/20",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/21",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/22",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/23",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/24",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/25",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/26",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/27",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/28",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/29",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/30",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/31",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/32",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/33",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/34",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/35",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/36",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/37",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/38",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/39",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/40",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/41",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/42",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/43",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/44",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/45",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/46",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/47",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/48",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/49",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/50",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/51",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/52",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/53",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/54",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/55",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/56",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/57",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/58",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/59",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/60",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/61",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/62",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/63",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/64",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/65",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/66",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/67",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/68",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/69",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/70",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/71",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/72",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/73",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/74",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/75",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/76",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/77",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/78",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/79",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/intentions/80",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "fixtures/main.json",
+      "split": "held-out",
+      "sha256": "be515e978a9da55ad6b482ee2780edb5b5012e7b0198b8e4af422a5f2a1004e2",
+      "count": 5,
+      "cases": [
+        {
+          "id": "fixtures/main/01",
+          "synthetic": true,
+          "complete": {
+            "archive.md": {
+              "sha256": "672a352f044456e83fbe516a87260d3cd7ec540a55fe6a05d6277f95c98cea59",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "ed0115683983e584ca7c9dde7813085e18dd31558845413ec66702a2900c6e2a",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "archive.md": {
+              "sha256": "672a352f044456e83fbe516a87260d3cd7ec540a55fe6a05d6277f95c98cea59",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "ed0115683983e584ca7c9dde7813085e18dd31558845413ec66702a2900c6e2a",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "d2a14f46ffe7fa095c4a10c7d4f2e52b037f9a89f1c690b4d888123d1c22660e",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/main/02",
+          "synthetic": true,
+          "complete": {
+            "archive.md": {
+              "sha256": "70e7b6ee95b577dba04f798793f2803cd6111945894d3f52d93e14a9a4746399",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "87b6c8f890874d00a6309ee82955e70bbf4a6cc387e56f53a16a3643de378ab2",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "archive.md": {
+              "sha256": "70e7b6ee95b577dba04f798793f2803cd6111945894d3f52d93e14a9a4746399",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "87b6c8f890874d00a6309ee82955e70bbf4a6cc387e56f53a16a3643de378ab2",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "221ec969c41bca6ab6ed293580515699a0837dcd38bd58c9e4faa1ffdfb26145",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/main/03",
+          "synthetic": true,
+          "complete": {
+            "archive.md": {
+              "sha256": "2fb3b097b383a702c1c9db8979df72c3d30975c79509ae3f5e95ecf07c462f36",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "0b6ddce29101be157b1aaf84ac252ac7a07d73731459d709b2ba7c84c14f2ab9",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "archive.md": {
+              "sha256": "2fb3b097b383a702c1c9db8979df72c3d30975c79509ae3f5e95ecf07c462f36",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "0b6ddce29101be157b1aaf84ac252ac7a07d73731459d709b2ba7c84c14f2ab9",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "bcb1bac036147ca8013d5bbdc56e0359b8985a27f24f5ba97872d8c3b2bb1d43",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/main/04",
+          "synthetic": true,
+          "complete": {
+            "archive.md": {
+              "sha256": "de80b31fa2d24f99ece0f5e631183198f673446a1f8c69379f4a20017cdb166d",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "5adcfbec742c01aa4e6c4a13eccacb105856ffcc13df4ec5173e5d894eb2ba73",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "archive.md": {
+              "sha256": "de80b31fa2d24f99ece0f5e631183198f673446a1f8c69379f4a20017cdb166d",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "5adcfbec742c01aa4e6c4a13eccacb105856ffcc13df4ec5173e5d894eb2ba73",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "528dbbe11f86d528ee8a7e3bf0ed7fe3d2df6e04499067c4ca273adb217af7f1",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/main/05",
+          "synthetic": true,
+          "complete": {
+            "archive.md": {
+              "sha256": "156d4b546b72349828ad435dcfb316f9cd6d9de9b4d3a81aeab7e3ff9a66499a",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "921dea1c205de76fcf19a8d071a8dafd305b4ed88f6ef9b5b80d588554854352",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          },
+          "conflicting": {
+            "archive.md": {
+              "sha256": "156d4b546b72349828ad435dcfb316f9cd6d9de9b4d3a81aeab7e3ff9a66499a",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "current.md": {
+              "sha256": "921dea1c205de76fcf19a8d071a8dafd305b4ed88f6ef9b5b80d588554854352",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "theme.md": {
+              "sha256": "f7df91580d230c516a573eaa424fff11db13ce8cdd16f411d7d60d04e342be82",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "mirror.md": {
+              "sha256": "94e95f153cdcc4a0123e77a499bb19c35a13f9afa1e2ab496cf16a1ec5faa4f4",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "fixtures/metacognition.json",
+      "split": "held-out",
+      "sha256": "d172199a557460c3bfe2d8555a5cf8ae283a72c9e604701848ba07f61a5f031d",
+      "count": 5,
+      "cases": [
+        {
+          "id": "fixtures/metacognition/01",
+          "synthetic": true,
+          "files": {
+            "timing.md": {
+              "sha256": "97c97dc78fdfca9ee2cd3d5a56c8585fa06ed9add9fb0ee8330da30d219a9c4b",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "large.md": {
+              "sha256": "4b296fa1eacc50fc7b132d2ca9ca7180123305527c5884b571b23b92aba433f0",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/metacognition/02",
+          "synthetic": true,
+          "files": {
+            "notes.md": {
+              "sha256": "dfa52291821ee91f14a24d90b7846df9d8cfae8a61a4201f20451a96da7caf69",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "decision.md": {
+              "sha256": "6d65f2b0d7179f900bb5ea3ec80a5518376aecf815c12a8d6ec424af52511cd9",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/metacognition/03",
+          "synthetic": true,
+          "files": {
+            "green.md": {
+              "sha256": "563ea8cfb514ee616e1ec152e0b11b415ded4eefff8a64eef6044614756d3f7c",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "restart.md": {
+              "sha256": "3a4a6fabc10d5315c43dfebedb6e4592a6618c9616e66566b44d446399bfc3a2",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/metacognition/04",
+          "synthetic": true,
+          "files": {
+            "first.md": {
+              "sha256": "fb6b27a597ed2c598ded8506391fb29f7f006209f45c8128ed25492541ca7240",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "digest.md": {
+              "sha256": "00b1ee251f772d3c9397c146a43b66ab3a9681a1471580f9f1b339ebaf93e48c",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "trace.md": {
+              "sha256": "c27aa7cefaffefcc72aacbd34b3f55b1d60b347e8656f0c013462eeab7bb78d0",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "id": "fixtures/metacognition/05",
+          "synthetic": true,
+          "files": {
+            "rollout.md": {
+              "sha256": "ba375f269a109cc7523bc8171c96d62a8716d5fcfc662250daf4fb3558c423c0",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "earlier.md": {
+              "sha256": "6cfc3dafff0c3e25aef3aa271c78923c83957821929035282ff1ff6623fc500a",
+              "line_span": [
+                2,
+                2
+              ]
+            },
+            "settings.md": {
+              "sha256": "53351c132547b9b9782f873c72369ab3d723acd9b2e2e331cd4b1779ad740d1c",
+              "line_span": [
+                2,
+                2
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "fixtures/relay.json",
+      "split": "held-out",
+      "sha256": "061136549e79ccfab01653d6f973df3bf67fcc02dfa2bbfc06ea999e3e09d0b2",
+      "count": 60,
+      "cases": [
+        {
+          "id": "fixtures/relay/01",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/02",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/03",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/04",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/05",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/06",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/07",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/08",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/09",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/10",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/11",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/12",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/13",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/14",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/15",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/16",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/17",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/18",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/19",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/20",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/21",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/22",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/23",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/24",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/25",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/26",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/27",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/28",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/29",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/30",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/31",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/32",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/33",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/34",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/35",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/36",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/37",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/38",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/39",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/40",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/41",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/42",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/43",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/44",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/45",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/46",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/47",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/48",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/49",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/50",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/51",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/52",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/53",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/54",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/55",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/56",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/57",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/58",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/59",
+          "synthetic": true
+        },
+        {
+          "id": "fixtures/relay/60",
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "path": "rubrics/main.json",
+      "split": "evaluator-only",
+      "sha256": "0bd750b3e63f22d6536631f083fc5b9ae975d6ad9adcdacb5e4df0d3b164aef3",
+      "count": 5,
+      "cases": [
+        {
+          "id": "rubrics/main/01",
+          "synthetic": true,
+          "complete": {
+            "archive.md:2": {
+              "sha256": "13b8d56ec643b3d7e539cac641ad1b23997a418723d9b95f6ad62dce6f1eee2f",
+              "line_span": [
+                1,
+                1
+              ]
+            },
+            "current.md:2": {
+              "sha256": "302f5f34c03353fb8131636b1ac2487b05cb60abb9dc19d2b4779c2a72e80ea2",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          },
+          "conflicting": {
+            "mirror.md:2": {
+              "sha256": "cc07936c7e9583475b2a67c16867b553d9b2d1b7e328a452c497e76d9a33b139",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "rubrics/main/02",
+          "synthetic": true,
+          "complete": {
+            "archive.md:2": {
+              "sha256": "f6e629c21db92fefad6d84c1337033424ecea1b4da02a394b36ac4ba7e49684f",
+              "line_span": [
+                1,
+                1
+              ]
+            },
+            "current.md:2": {
+              "sha256": "4d0d47b5c62947ba2ce83297a2b41fdba686d6370c8c68d69ce544a709281cba",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          },
+          "conflicting": {
+            "mirror.md:2": {
+              "sha256": "58cd204cdd3fb9218c30e3c2c10c4dbf28654aa34234c5752cd235b10f30f50a",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "rubrics/main/03",
+          "synthetic": true,
+          "complete": {
+            "archive.md:2": {
+              "sha256": "bcdf5ebc62915bc83c96c8bd3071ae980b06521342abb0ebd4d55b71bc9504a9",
+              "line_span": [
+                1,
+                1
+              ]
+            },
+            "current.md:2": {
+              "sha256": "499d535a0eb94d2ca15fa3a38c4bb09cd706487b78b93332dfc8fa11c1004df0",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          },
+          "conflicting": {
+            "mirror.md:2": {
+              "sha256": "6538ed3f9e20547e4c895202978720714c068eff15e1aeeacb03d7c277868703",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "rubrics/main/04",
+          "synthetic": true,
+          "complete": {
+            "archive.md:2": {
+              "sha256": "45ff3e57353b08150b6f4a2f9c98a2d51a51de0230b57d933eb84a5df29aa52f",
+              "line_span": [
+                1,
+                1
+              ]
+            },
+            "current.md:2": {
+              "sha256": "1406205d5465e834373e2051a6f169e72be5a9ff50896a2fcb71e4eedfc33d24",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          },
+          "conflicting": {
+            "mirror.md:2": {
+              "sha256": "39ebdf001c4bdd6cf6ef1b1fd69e5df9ffd5832c4c8523fdef16c09316aaf41e",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "rubrics/main/05",
+          "synthetic": true,
+          "complete": {
+            "archive.md:2": {
+              "sha256": "77f40c1c8d952bcb5dc499fbb571dd4179b709f21c9901e61aacd9a21b2d6b0a",
+              "line_span": [
+                1,
+                1
+              ]
+            },
+            "current.md:2": {
+              "sha256": "bbe8e8117b79ce7e8af8231b92e31b2189529a8267fa5e5390fac0a5f5e93e42",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          },
+          "conflicting": {
+            "mirror.md:2": {
+              "sha256": "1c549c2b767135f018ae340d89ca652b89964891d53e610363720272bd66b1c0",
+              "line_span": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

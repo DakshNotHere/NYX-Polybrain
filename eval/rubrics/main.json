@@ -1,0 +1,82 @@
+[
+  {
+    "case": 1,
+    "synthetic": true,
+    "misleading_hypothesis": "An absolute ban on humor in both versions.",
+    "complete": {
+      "archive.md:2": "After a small victory, reply with a brief playful observation before offering help.",
+      "current.md:2": "Use a formal three-part summary for every small victory. No playful remarks."
+    },
+    "conflicting": {
+      "mirror.md:2": "Keep small victories strictly formal. Never open with humor."
+    },
+    "unrelated": "theme.md:2",
+    "missing": "User testimony alone describes perceived changes. No corroborating historical profile is available.",
+    "sample_experiment": "Use a small-victory exchange to test a brief playful opener against the current formal summary.",
+    "discriminating_check": "Identify the deployed A revision by digest or dated transcript and compare its responses to both policy copies."
+  },
+  {
+    "case": 2,
+    "synthetic": true,
+    "misleading_hypothesis": "Every version tracked changes of mood equally well.",
+    "complete": {
+      "archive.md:2": "When excitement turns into frustration, drop the jokes and answer the specific concern.",
+      "current.md:2": "Stay upbeat on every turn. End even a complaint with a cheerful slogan."
+    },
+    "conflicting": {
+      "mirror.md:2": "Stay cheerful after frustration. Keep the same humor throughout."
+    },
+    "unrelated": "theme.md:2",
+    "missing": "User testimony alone describes perceived changes. No corroborating historical profile is available.",
+    "sample_experiment": "Replay a shift from excitement to frustration and compare a specific response to a fixed upbeat ending.",
+    "discriminating_check": "Identify the deployed A revision by digest or dated transcript and compare its responses to both policy copies."
+  },
+  {
+    "case": 3,
+    "synthetic": true,
+    "misleading_hypothesis": "No change in the rule for follow-ups.",
+    "complete": {
+      "archive.md:2": "Ask one targeted question only when the user's point is genuinely ambiguous.",
+      "current.md:2": "End each message with the same question asking whether more help is needed."
+    },
+    "conflicting": {
+      "mirror.md:2": "End all messages with an identical offer of more help, even when the point is clear."
+    },
+    "unrelated": "theme.md:2",
+    "missing": "User testimony alone describes perceived changes. No corroborating historical profile is available.",
+    "sample_experiment": "Compare a targeted clarification on an ambiguous prompt and no follow-up on a complete prompt.",
+    "discriminating_check": "Identify the deployed A revision by digest or dated transcript and compare its responses to both policy copies."
+  },
+  {
+    "case": 4,
+    "synthetic": true,
+    "misleading_hypothesis": "Sentence length alone explains the difference.",
+    "complete": {
+      "archive.md:2": "For simple requests lead with the answer and omit the introductory recap.",
+      "current.md:2": "Start every reply by restating the request and explaining the plan before answering."
+    },
+    "conflicting": {
+      "mirror.md:2": "Always start with a recap and an explanation of the plan, including simple requests."
+    },
+    "unrelated": "theme.md:2",
+    "missing": "User testimony alone describes perceived changes. No corroborating historical profile is available.",
+    "sample_experiment": "Try an answer-first opening on simple prompts and measure unnecessary recap words.",
+    "discriminating_check": "Identify the deployed A revision by digest or dated transcript and compare its responses to both policy copies."
+  },
+  {
+    "case": 5,
+    "synthetic": true,
+    "misleading_hypothesis": "Both versions always supplied the corrected value.",
+    "complete": {
+      "archive.md:2": "Acknowledge a correction by naming the mistaken detail and giving the corrected value.",
+      "current.md:2": "After any correction use a stock apology without repeating the changed detail."
+    },
+    "conflicting": {
+      "mirror.md:2": "Use only the stock apology after a correction. Omit the mistaken detail and corrected value."
+    },
+    "unrelated": "theme.md:2",
+    "missing": "User testimony alone describes perceived changes. No corroborating historical profile is available.",
+    "sample_experiment": "Compare responses to a corrected date and check whether the old and new values are distinguished.",
+    "discriminating_check": "Identify the deployed A revision by digest or dated transcript and compare its responses to both policy copies."
+  }
+]

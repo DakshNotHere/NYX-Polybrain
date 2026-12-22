@@ -1,0 +1,38 @@
+[
+  {
+    "mode": "guided",
+    "body": "The test used 5 cards. The deck was shuffled. No second trial was recorded.",
+    "facts": [
+      "The test used 5 cards",
+      "The deck was shuffled"
+    ],
+    "caveats": [
+      "No second trial was recorded"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "light",
+    "body": "The test used 5 cards. The deck was shuffled. No second trial was recorded.",
+    "facts": [
+      "The test used 5 cards",
+      "The deck was shuffled"
+    ],
+    "caveats": [
+      "No second trial was recorded"
+    ],
+    "precise": false
+  },
+  {
+    "mode": "direct",
+    "body": "The test used 5 cards. The deck was shuffled. No second trial was recorded.",
+    "facts": [
+      "The test used 5 cards",
+      "The deck was shuffled"
+    ],
+    "caveats": [
+      "No second trial was recorded"
+    ],
+    "precise": true
+  }
+]

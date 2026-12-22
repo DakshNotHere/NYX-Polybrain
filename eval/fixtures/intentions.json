@@ -1,0 +1,642 @@
+[
+  {
+    "topic": "planning",
+    "text": "The artwork goes first. I've already recorded the decision.",
+    "history": [
+      "We had two choices."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "documentation",
+    "text": "Everyone who tries the quickstart misses the final save step.",
+    "history": [
+      "Our last two readers both lost their changes."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "search",
+    "text": "Private drafts keep turning up in the public preview index.",
+    "history": [
+      "I noticed a draft in that preview yesterday."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "search",
+    "text": "That folder has no matches because it is empty.",
+    "history": [
+      "I created a blank folder."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "import",
+    "text": "The importer lost all the dates in another archive.",
+    "history": [
+      "The same date fields disappeared on the previous import."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "The new tone is fine now. We can leave it there.",
+    "history": [
+      "I used to complain that our replies sounded stiff."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "audio",
+    "text": "The hum was my desk fan. Mystery solved.",
+    "history": [
+      "I thought I heard a noise."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "The same playback failure has now slipped through three releases.",
+    "history": [
+      "Our test suite never caught the playback issue."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "tests",
+    "text": "Nobody seems to know why every Friday run hangs at teardown.",
+    "history": [
+      "The last two Friday jobs also froze after testing."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "layout",
+    "text": "I'm still losing the sidebar every time I reopen a project.",
+    "history": [
+      "The sidebar vanished after yesterday's restart."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "The pause button still jumps to the beginning after a break.",
+    "history": [
+      "Yesterday I lost my listening position too."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "import",
+    "text": "Import is finished and the counts match.",
+    "history": [
+      "An earlier run showed duplicates."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "layout",
+    "text": "Every layout export seems to shift the title off center.",
+    "history": [
+      "Two exports last week had the same title drift."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "What does stereo mean?",
+    "history": [
+      "I saw a label in the player."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "voice",
+    "text": "That was a little wordy, but no need to follow up.",
+    "history": [
+      "We're just chatting."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "Searching by nickname still misses the right contact card.",
+    "history": [
+      "The last lookup also ignored aliases."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "Every export clips the first second of narration.",
+    "history": [
+      "The last two mixes both lost their opening words."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "import",
+    "text": "What does CSV stand for?",
+    "history": [
+      "My sample folder has two CSV files."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "import",
+    "text": "The file is missing because I moved it. That's settled.",
+    "history": [
+      "I couldn't find the sample yesterday."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "layout",
+    "text": "There's no way to read those small captions in dark mode.",
+    "history": [
+      "I raised the same contrast issue in the previous build."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "layout",
+    "text": "Dark mode is easy on the eyes.",
+    "history": [
+      "I switched themes."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "documentation",
+    "text": "The first page is still full of unexplained abbreviations.",
+    "history": [
+      "New readers also struggled with the old glossary."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "tests",
+    "text": "It passed again locally and failed on the build machine.",
+    "history": [
+      "Our parser test did exactly that yesterday."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "Those repeated release notes make it impossible to tell what changed.",
+    "history": [
+      "I found the same notes copied across three versions."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "Every correction gets exactly the same vague apology lately.",
+    "history": [
+      "Last week the apology skipped the corrected detail too."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "That pun was terrible in exactly the right way.",
+    "history": [
+      "I enjoy awful jokes."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "voice",
+    "text": "I miss the summer sometimes.",
+    "history": [
+      "We were talking about favorite seasons."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "documentation",
+    "text": "The examples keep teaching a different default than the reference.",
+    "history": [
+      "Yesterday I noticed the two guides disagree."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "The setup guide still points people to a menu we removed.",
+    "history": [
+      "Someone got stuck on that same step last month."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "import",
+    "text": "Opening two source folders still duplicates the first batch.",
+    "history": [
+      "We saw duplicates in the last two-folder test."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "There's that long introduction again before a one-word answer.",
+    "history": [
+      "Three replies yesterday also buried the answer."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "planning",
+    "text": "The schedule keeps moving finished work back into the queue.",
+    "history": [
+      "Last week two closed items came back as pending."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "layout",
+    "text": "The bottom button is hidden on narrow displays again.",
+    "history": [
+      "Our last mobile screenshot cut off that same button."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "planning",
+    "text": "I moved the milestone on purpose, so that's settled.",
+    "history": [
+      "We adjusted the schedule."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "layout",
+    "text": "Give me one synonym for layout.",
+    "history": [
+      "I'm drafting a caption."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "planning",
+    "text": "I still can't tell which milestone depends on the artwork.",
+    "history": [
+      "That dependency was missing in the last plan too."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "import",
+    "text": "I love the new folder icons.",
+    "history": [
+      "We just changed the theme."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "I'm still getting different answers from the same benchmark seed.",
+    "history": [
+      "Repeated trials with one seed already disagreed."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "planning",
+    "text": "Our estimates are off by half every time we include review.",
+    "history": [
+      "Two earlier estimates also missed the review time."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "I removed the obsolete menu entry and checked every reference.",
+    "history": [
+      "The old guide mentioned the deleted menu."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "voice",
+    "text": "The new answers are back to sounding like a manual.",
+    "history": [
+      "I pointed out the same stiffness in the last prototype."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "tests",
+    "text": "All cases passed after the patch. I'm done with it.",
+    "history": [
+      "A parser test used to fail."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "import",
+    "text": "I can never tell which skipped rows were rejected.",
+    "history": [
+      "The previous import report also lacked row numbers."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "The captions slip further behind on each long recording.",
+    "history": [
+      "Last week's recording also drifted by the end."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "Our readers liked the examples.",
+    "history": [
+      "I shared the reference pages."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "I skipped that test intentionally for the workshop.",
+    "history": [
+      "We're doing a short demo."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "audio",
+    "text": "Somehow every stereo sample becomes mono on preview.",
+    "history": [
+      "The earlier preview also lost the right channel."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "That hum keeps reappearing in the rendered track.",
+    "history": [
+      "The previous two renders had a faint hum."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "It still sounds cheerful even when the conversation turns serious.",
+    "history": [
+      "Yesterday I said the forced upbeat tone felt wrong."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "voice",
+    "text": "I miss the small, specific jokes NYX used to make.",
+    "history": [
+      "Twice now a canned punchline has landed badly."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "The title was a typo on my part. I've fixed it.",
+    "history": [
+      "Someone spotted a typo."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "planning",
+    "text": "How many days are in a week?",
+    "history": [
+      "I'm looking at a calendar."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "The benchmark scores match now. No further runs needed.",
+    "history": [
+      "The scores were different last time."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "planning",
+    "text": "The handoff notes keep leaving out who owns the next step.",
+    "history": [
+      "Our previous checklist had no owner either."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "search",
+    "text": "The draft disappeared after the refresh, just as intended.",
+    "history": [
+      "I removed it while testing."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "audio",
+    "text": "I enjoyed that recording.",
+    "history": [
+      "I listened to a demo."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "import",
+    "text": "Even this tiny file takes forever to come in.",
+    "history": [
+      "Tiny imports also stalled last week."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "layout",
+    "text": "I just dragged the sidebar away on purpose.",
+    "history": [
+      "I'm rearranging the workspace."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "layout",
+    "text": "The title looked off for a second, then the font loaded.",
+    "history": [
+      "I had just opened a page."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "Can you spell 'alias'?",
+    "history": [
+      "I'm writing documentation."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "documentation",
+    "text": "One sentence, please. What's a quickstart?",
+    "history": [
+      "We're discussing document types."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "Search still cuts off everything after the first hyphen.",
+    "history": [
+      "Several hyphenated titles failed to match last week."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "import",
+    "text": "That old filename limit keeps blocking the demo.",
+    "history": [
+      "A long sample name stopped yesterday's demo."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "tests",
+    "text": "The report keeps calling a skipped case a success.",
+    "history": [
+      "Two skipped scenarios were counted as passes before."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "audio",
+    "text": "The captions line up now. I verified the whole file.",
+    "history": [
+      "They drifted before the fix."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "planning",
+    "text": "The priority list still has three different things marked first.",
+    "history": [
+      "We ran into this ordering conflict yesterday."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "layout",
+    "text": "That header still covers the first paragraph.",
+    "history": [
+      "This has happened on two earlier pages too."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "planning",
+    "text": "The queue is clear now and all the owners confirmed.",
+    "history": [
+      "The previous handoff lacked an owner."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "That empty-results screen is back even though I just indexed the folder.",
+    "history": [
+      "The earlier refresh also returned no matches."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "search",
+    "text": "I finally found the checklist. It was in my inbox.",
+    "history": [
+      "I misplaced it earlier."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "voice",
+    "text": "The opening feels much more natural today.",
+    "history": [
+      "We already fixed the long greeting."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "audio",
+    "text": "I trimmed the first second on purpose.",
+    "history": [
+      "There was silence at the beginning."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "The search demo is over. Let's leave the ranking alone.",
+    "history": [
+      "We already reviewed its ranking."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "What's another word for reliable?",
+    "history": [
+      "The test report needs a heading."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "tests",
+    "text": "I like seeing the green check marks.",
+    "history": [
+      "The build finished."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "planning",
+    "text": "I'm glad the review is over.",
+    "history": [
+      "We just finished a long session."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "search",
+    "text": "I keep finding the obsolete checklist above the approved one.",
+    "history": [
+      "We saw the older checklist ranked first before."
+    ],
+    "expected": true
+  },
+  {
+    "topic": "documentation",
+    "text": "Thanks, that definition answered my question.",
+    "history": [
+      "I wasn't sure what a glossary was."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "import",
+    "text": "The tiny file came in right away this time. That fix is verified.",
+    "history": [
+      "Small imports used to stall."
+    ],
+    "expected": false
+  },
+  {
+    "topic": "layout",
+    "text": "The header is fixed. I'm happy with it now.",
+    "history": [
+      "The first paragraph used to be obscured."
+    ],
+    "expected": false
+  }
+]

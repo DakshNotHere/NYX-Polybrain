@@ -1,0 +1,34 @@
+[
+  {
+    "text": "The timeline keeps losing every milestone after July.",
+    "history": [
+      "Earlier months worked, but August entries were missing last week."
+    ],
+    "expected": true,
+    "topic": "calendar"
+  },
+  {
+    "text": "I found the August entries. It's resolved now.",
+    "history": [
+      "The timeline appeared to miss a few months."
+    ],
+    "expected": false,
+    "topic": "calendar"
+  },
+  {
+    "text": "The map still leaves out the path labels.",
+    "history": [
+      "A missing label confused another reader yesterday."
+    ],
+    "expected": true,
+    "topic": "map"
+  },
+  {
+    "text": "That path looks lovely.",
+    "history": [
+      "I looked at the map."
+    ],
+    "expected": false,
+    "topic": "map"
+  }
+]

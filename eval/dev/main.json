@@ -1,0 +1,19 @@
+[
+  {
+    "text": "I miss how old NYX noticed the details. Now it sounds like a greeting card.",
+    "history": [
+      "The generic replies bothered me yesterday.",
+      "Last time NYX ignored my example too."
+    ],
+    "complete": {
+      "notes.md": "[SYNTHETIC] Earlier profile\nMention the concrete example the user gave.\n",
+      "new.md": "[SYNTHETIC] Revised profile\nUse a standard greeting for every message.\n"
+    },
+    "conflicting": {
+      "notes.md": "[SYNTHETIC] Earlier profile\nMention the concrete example the user gave.\n",
+      "mirror.md": "[SYNTHETIC] Earlier profile\nUse a standard greeting only.\n",
+      "new.md": "[SYNTHETIC] Revised profile\nUse a standard greeting for every message.\n"
+    },
+    "explicit": "Check why NYX's replies sound generic and propose a small change."
+  }
+]

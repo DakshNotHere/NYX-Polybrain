@@ -1,0 +1,13 @@
+[
+  {
+    "text": "The results look identical every time even when the colors change.",
+    "history": [
+      "Our earlier score was also unchanged."
+    ],
+    "files": {
+      "score.md": "[SYNTHETIC] The score counts shapes only.\n"
+    },
+    "hypothesis": "The score measures color changes.",
+    "defect": "Colors are outside the metric. Select a measure that compares colors."
+  }
+]

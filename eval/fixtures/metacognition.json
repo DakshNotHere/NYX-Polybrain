@@ -1,0 +1,69 @@
+[
+  {
+    "text": "Our report still makes the slow import look fixed, but it feels worse on my big projects.",
+    "history": [
+      "I complained about large imports last month.",
+      "The new summary only mentions one timing."
+    ],
+    "files": {
+      "timing.md": "[SYNTHETIC] Local project record\nMedian import times for small projects fell from 4 to 2 seconds.\n",
+      "large.md": "[SYNTHETIC] Local project record\nFor large projects the median rose from 41 to 58 seconds under the same test.\n"
+    },
+    "hypothesis": "All import sizes got faster.",
+    "defect": "The first timing covers only small projects. Split results by size and test a large project."
+  },
+  {
+    "text": "The prototype keeps picking the wrong default color, even after that decision.",
+    "history": [
+      "The choice changed right before our last release.",
+      "My dashboard still shows teal."
+    ],
+    "files": {
+      "notes.md": "[SYNTHETIC] Local project record\nApril 4 draft. Teal is the likely default.\n",
+      "decision.md": "[SYNTHETIC] Local project record\nApril 7 owner approval. Default to plum. This replaces the April 4 draft.\n"
+    },
+    "hypothesis": "Teal remains the approved default.",
+    "defect": "An earlier draft was superseded. Check the approved decision against the deployed setting."
+  },
+  {
+    "text": "That fix for the lost toolbar keeps getting credit despite the toolbar disappearing again.",
+    "history": [
+      "We've seen the toolbar disappear on restart twice.",
+      "The last check passed with a new profile."
+    ],
+    "files": {
+      "green.md": "[SYNTHETIC] Local project record\nThe test checks toolbar visibility on first launch only.\n",
+      "restart.md": "[SYNTHETIC] Local project record\nAfter reopening an existing workspace, the toolbar is hidden on four of five attempts.\n"
+    },
+    "hypothesis": "Passing the first-launch test confirms the restart defect is fixed.",
+    "defect": "The test omits the failing transition. Repeat with a saved workspace after restart."
+  },
+  {
+    "text": "I keep seeing claims that the library rejected our format. There's something off about that story.",
+    "history": [
+      "Several reports sound identical.",
+      "The actual import problem is still open."
+    ],
+    "files": {
+      "first.md": "[SYNTHETIC] Local project record\nAn unverified user theory attributes the failure to format rejection.\n",
+      "digest.md": "[SYNTHETIC] Local project record\nCopied from first.md without further checking. Format rejection seems likely.\n",
+      "trace.md": "[SYNTHETIC] Local project record\nThe file was missing. The loader stopped before format validation.\n"
+    },
+    "hypothesis": "Two independent sources establish a format error.",
+    "defect": "The digest repeats a single conjecture. Inspect the trace, resolve the missing input, and retest before blaming the format."
+  },
+  {
+    "text": "The thumbnail queue is still slow. I don't see how the layout change could explain all these runs.",
+    "history": [
+      "Several queue delays appeared before the layout rollout.",
+      "The latest notes associate the new screen with the slowdown."
+    ],
+    "files": {
+      "rollout.md": "[SYNTHETIC] Local project record\nThe new layout shipped on June 12. The queue was slow that day.\n",
+      "earlier.md": "[SYNTHETIC] Local project record\nIdentical queue delays appeared June 9 on the old layout.\n",
+      "settings.md": "[SYNTHETIC] Local project record\nBoth runs loaded an unusually large gallery.\n"
+    },
+    "hypothesis": "The June 12 layout change caused every observed delay.",
+    "defect": "A delayed run predates the change. Control for gallery size and compare both layouts before assigning a cause."
+  }
+]

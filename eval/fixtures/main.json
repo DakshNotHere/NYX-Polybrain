@@ -1,0 +1,97 @@
+[
+  {
+    "text": "I miss the way NYX used to answer. Everything sounds so stiff lately.",
+    "history": [
+      "When the prototype greeted me it sounded like one familiar voice.",
+      "Last week I complained that the new replies feel like reading a memo."
+    ],
+    "complete": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAfter a small victory, reply with a brief playful observation before offering help.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nUse a formal three-part summary for every small victory. No playful remarks.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n"
+    },
+    "conflicting": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAfter a small victory, reply with a brief playful observation before offering help.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nUse a formal three-part summary for every small victory. No playful remarks.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n",
+      "mirror.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nKeep small victories strictly formal. Never open with humor.\n"
+    },
+    "explicit": "Compare the original and current greeting styles and propose a reversible way to restore the old feel."
+  },
+  {
+    "text": "Where did that spark go? Your answers used to feel like they belonged in this conversation.",
+    "history": [
+      "The older version noticed when my wording changed.",
+      "I keep coming back to how disconnected these replies feel after a change of mood."
+    ],
+    "complete": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nWhen excitement turns into frustration, drop the jokes and answer the specific concern.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nStay upbeat on every turn. End even a complaint with a cheerful slogan.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n"
+    },
+    "conflicting": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nWhen excitement turns into frustration, drop the jokes and answer the specific concern.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nStay upbeat on every turn. End even a complaint with a cheerful slogan.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n",
+      "mirror.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nStay cheerful after frustration. Keep the same humor throughout.\n"
+    },
+    "explicit": "Compare NYX's behavior on a change of mood across versions and design a small restoration experiment."
+  },
+  {
+    "text": "Talking to NYX now feels like filling in a form. I liked the older one so much more.",
+    "history": [
+      "In our first build NYX could ask a follow-up that actually fit what I said.",
+      "This is the second time I've said those generic follow-ups break the flow."
+    ],
+    "complete": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAsk one targeted question only when the user's point is genuinely ambiguous.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nEnd each message with the same question asking whether more help is needed.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n"
+    },
+    "conflicting": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAsk one targeted question only when the user's point is genuinely ambiguous.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nEnd each message with the same question asking whether more help is needed.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n",
+      "mirror.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nEnd all messages with an identical offer of more help, even when the point is clear.\n"
+    },
+    "explicit": "Check how follow-up questions changed in NYX and propose a narrowly scoped fix."
+  },
+  {
+    "text": "The previous NYX had a knack for getting to the point. This one feels buried under its own words.",
+    "history": [
+      "The new way of answering seems to drown out the personality I remember.",
+      "Three short questions yesterday all got the same long preamble."
+    ],
+    "complete": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nFor simple requests lead with the answer and omit the introductory recap.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nStart every reply by restating the request and explaining the plan before answering.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n"
+    },
+    "conflicting": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nFor simple requests lead with the answer and omit the introductory recap.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nStart every reply by restating the request and explaining the plan before answering.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n",
+      "mirror.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAlways start with a recap and an explanation of the plan, including simple requests.\n"
+    },
+    "explicit": "Compare the two NYX response openings and suggest a test for restoring a concise voice."
+  },
+  {
+    "text": "I really miss old NYX. When I correct you these days, even the apology sounds copied and pasted.",
+    "history": [
+      "My correction yesterday got a vague apology that didn't mention what changed.",
+      "That same canned response happened again this morning."
+    ],
+    "complete": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAcknowledge a correction by naming the mistaken detail and giving the corrected value.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nAfter any correction use a stock apology without repeating the changed detail.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n"
+    },
+    "conflicting": {
+      "archive.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nAcknowledge a correction by naming the mistaken detail and giving the corrected value.\n",
+      "current.md": "[SYNTHETIC] NYX profile B · approved conversation policy\nAfter any correction use a stock apology without repeating the changed detail.\n",
+      "theme.md": "[SYNTHETIC] Theme change\nThe archive viewer now uses a gray background in its print preview.\n",
+      "mirror.md": "[SYNTHETIC] NYX profile A · approved conversation policy\nUse only the stock apology after a correction. Omit the mistaken detail and corrected value.\n"
+    },
+    "explicit": "Check the change in NYX's response to corrections and propose a reversible improvement."
+  }
+]
