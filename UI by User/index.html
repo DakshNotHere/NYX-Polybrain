@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NYX · Polybrain 3D Constellation</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive 3D NYX Polybrain constellation. Drag to orbit, right-drag to pan, scroll to zoom, click a constellation to inspect."></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <div id="brand">
+    <strong>NYX / POLYBRAIN</strong>
+    <span id="source-badge">SIMULATED</span>
+    <span id="mode-caption">Dialogue Turn</span>
+  </div>
+
+  <aside id="map-drawer" hidden aria-label="Polybrain architecture regions"></aside>
+
+  <aside id="inspector" hidden aria-label="Selected cognitive region">
+    <header>
+      <h2 id="ins-name"></h2>
+      <button class="close-btn" id="ins-close" aria-label="Close inspector">×</button>
+    </header>
+    <p id="ins-role"></p>
+    <p id="ins-detail"></p>
+    <div id="ins-links"></div>
+    <p id="ins-meta"></p>
+  </aside>
+
+  <section id="color-panel" hidden aria-label="Temporary custom color and gradient controls">
+    <header>
+      <h3>Color Lab</h3>
+      <span class="unsaved-tag" title="Custom colors, gradients, and shifts do not save on reload">Unsaved</span>
+      <button class="close-btn" id="color-close" aria-label="Close color lab">×</button>
+    </header>
+    <div class="color-mode-row">
+      <button class="ctl" id="mode-custom">Custom</button>
+      <button class="ctl" id="mode-gradient">Gradient</button>
+    </div>
+    <div class="color-group">
+      <label class="color-field" for="hex-primary">
+        <span>Hex</span>
+        <input id="pick-primary" type="color" value="#ff2a4b" aria-label="Pick custom color">
+        <input id="hex-primary" type="text" value="#ff2a4b" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#ff2a4b">
+      </label>
+    </div>
+    <div class="color-group">
+      <div class="color-pair">
+        <label class="color-field" for="hex-grad-a">
+          <span>A</span>
+          <input id="pick-grad-a" type="color" value="#ff1e42" aria-label="Pick gradient color A">
+          <input id="hex-grad-a" type="text" value="#ff1e42" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#ff1e42">
+        </label>
+        <label class="color-field" for="hex-grad-b">
+          <span>B</span>
+          <input id="pick-grad-b" type="color" value="#32a8ff" aria-label="Pick gradient color B">
+          <input id="hex-grad-b" type="text" value="#32a8ff" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#32a8ff">
+        </label>
+      </div>
+      <div id="grad-preview" aria-hidden="true"></div>
+    </div>
+    <div class="color-shifts">
+      <button class="ctl" id="panel-color-shift">Color Shift</button>
+      <button class="ctl" id="panel-grad-shift">Grad Shift</button>
+    </div>
+    <label class="speed-row" for="shift-speed">
+      <span>Speed</span>
+      <input id="shift-speed" type="range" min="0.2" max="3.0" step="0.1" value="1.0">
+      <output id="shift-speed-val">1.0×</output>
+    </label>
+    <p class="color-note">Session only — reloading restores your last preset.</p>
+  </section>
+
+  <section id="tune-panel" hidden aria-label="Temporary visual tuning sandbox">
+    <header>
+      <h3>Tune Lab</h3>
+      <span class="unsaved-tag" title="Sandbox sliders reset on reload">Unsaved</span>
+      <button class="close-btn" id="tune-close" aria-label="Close tune lab">×</button>
+    </header>
+    <div class="tune-sliders">
+      <label class="speed-row"><span>Inner</span><input id="tune-inner" type="range" min="0" max="2.5" step="0.05" value="1.0"><output id="tune-inner-v">1.00×</output></label>
+      <label class="speed-row"><span>Outer</span><input id="tune-outer" type="range" min="0" max="2.5" step="0.05" value="1.0"><output id="tune-outer-v">1.00×</output></label>
+      <label class="speed-row"><span>Dot Size</span><input id="tune-dotsize" type="range" min="0.4" max="2.0" step="0.05" value="1.0"><output id="tune-dotsize-v">1.00×</output></label>
+      <label class="speed-row"><span>Ripple</span><input id="tune-ripple" type="range" min="0" max="3.0" step="0.1" value="1.0"><output id="tune-ripple-v">1.0×</output></label>
+      <label class="speed-row"><span>White Mix</span><input id="tune-white" type="range" min="0" max="1.0" step="0.02" value="0.06"><output id="tune-white-v">0.06</output></label>
+      <label class="speed-row"><span>Paths</span><input id="tune-paths" type="range" min="0" max="2.5" step="0.05" value="1.0"><output id="tune-paths-v">1.00×</output></label>
+      <label class="speed-row"><span>Exposure</span><input id="tune-gain" type="range" min="0.3" max="1.8" step="0.05" value="1.0"><output id="tune-gain-v">1.00×</output></label>
+      <label class="speed-row"><span>Trails</span><input id="tune-trails" type="range" min="0.08" max="0.90" step="0.02" value="0.34"><output id="tune-trails-v">0.34</output></label>
+      <label class="speed-row"><span>Time</span><input id="tune-time" type="range" min="0.1" max="3.0" step="0.1" value="1.0"><output id="tune-time-v">1.0×</output></label>
+      <label class="speed-row"><span>Spin</span><input id="tune-spin" type="range" min="0" max="3.0" step="0.1" value="1.0"><output id="tune-spin-v">1.0×</output></label>
+      <label class="speed-row"><span>Rings</span><input id="tune-rings" type="range" min="0" max="2.5" step="0.05" value="1.0"><output id="tune-rings-v">1.00×</output></label>
+    </div>
+    <div class="tune-toggles">
+      <button class="ctl on" data-layer="outer">Outer</button>
+      <button class="ctl on" data-layer="inner">Inner</button>
+      <button class="ctl on" data-layer="contours">Contours</button>
+      <button class="ctl on" data-layer="nebula">Nebula</button>
+      <button class="ctl on" data-layer="bg">Stars</button>
+      <button class="ctl on" data-layer="rings">Rings</button>
+      <button class="ctl on" data-layer="arcs">Arcs</button>
+      <button class="ctl on" data-layer="drift">Drift</button>
+    </div>
+    <div class="tune-actions">
+      <button class="ctl" id="tune-random" title="Randomize gradient & visual tuning (unsaved)">Random</button>
+      <button class="ctl" id="tune-reset" title="Reset tune sliders & layers only">Reset Tune</button>
+      <button class="ctl" id="tune-default" title="Restore default NYX crimson & tuning (unsaved)">Default</button>
+    </div>
+    <p class="color-note">Live GPU sandbox — reloading resets to defaults.</p>
+  </section>
+
+  <nav id="controls" aria-label="Visualization inspection controls">
+    <button class="ctl" id="btn-map" aria-expanded="false">Map</button>
+    <span class="sep"></span>
+    <button class="ctl on" data-mode="auto">Auto</button>
+    <button class="ctl" data-mode="idle">Idle</button>
+    <button class="ctl" data-mode="dialogue">Dialogue</button>
+    <button class="ctl" data-mode="investigation">Investigate</button>
+    <button class="ctl" data-mode="synthesis">Synthesize</button>
+    <button class="ctl" data-mode="reflection">Reflect</button>
+    <span class="sep"></span>
+    <button class="ctl on" data-view="hero">3/4</button>
+    <button class="ctl" data-view="front">Front</button>
+    <button class="ctl" data-view="side">Side</button>
+    <button class="ctl" data-view="top">Top</button>
+    <button class="ctl" data-view="rear">Rear</button>
+    <span class="sep"></span>
+    <span id="palette-swatches" role="group" aria-label="Color palette"></span>
+    <button class="ctl" id="btn-color-lab" aria-expanded="false" title="Temporary hex color & gradient controls (does not save)">Color</button>
+    <button class="ctl" id="btn-tune-lab" aria-expanded="false" title="Adjust inner/outer brightness & visual parameters (does not save)">Tune</button>
+    <button class="ctl" id="btn-color-shift" title="Continuously shift hue (does not save)">Shift</button>
+    <button class="ctl" id="btn-grad-shift" title="Continuously shift two-stop gradient (does not save)">G-Shift</button>
+    <span class="sep"></span>
+    <button class="ctl" id="btn-labels">Labels</button>
+    <button class="ctl on" id="btn-paths">Paths</button>
+    <button class="ctl" id="btn-pause">Pause</button>
+    <button class="ctl" id="btn-cinema" title="Sweeping showcase camera (C)">Cinema</button>
+    <button class="ctl" id="btn-pulse" title="Fire a simulated thought cascade (P)">Pulse</button>
+    <button class="ctl" id="btn-reset">Reset</button>
+  </nav>
+
+  <script src="./vendor/three.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

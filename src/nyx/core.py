@@ -80,6 +80,7 @@ class Settings(BaseModel):
     quiet_end: int = Field(0, ge=0, le=23)
     background: bool = True
     baseline: bool = False
+    coordination: Literal["auto", "reviewed", "single"] = "auto"
     chat_hits: int = Field(5, ge=1, le=20)
     research_hits: int = Field(15, ge=1, le=50)
 
@@ -107,6 +108,13 @@ class Settings(BaseModel):
     @property
     def demo(self):
         return self.profile == "demo"
+
+    @property
+    def reviewed(self):
+        # The live default stays simple until a paired advantage is demonstrated.
+        return not self.baseline and (
+            self.coordination == "reviewed" or self.coordination == "auto" and self.demo
+        )
 
     @property
     def db(self):

@@ -6,6 +6,7 @@ context = 4096
 # Dedicated absolute read-only evidence directories. Use single quotes on Windows.
 roots = []
 background = true
+coordination = "auto" # reviewed demo, single synthesis in live operation
 chat_hits = 5
 research_hits = 15
 # Durations in seconds

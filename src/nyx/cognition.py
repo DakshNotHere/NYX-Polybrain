@@ -159,7 +159,7 @@ def goal_key(text):
 def direct_task(text):
     return bool(
         re.search(
-            r"^(?:please |can you |could you )?(?:investigate|research|look into|check why|analy[sz]e|compare|audit|study|diagnose|plan)\b",
+            r"^(?:please |can you |could you )?(?:investigate|research|look into|check (?:why|how|whether|if)|analy[sz]e|compare|audit|study|diagnose|plan)\b",
             text.strip(),
             re.IGNORECASE,
         )
