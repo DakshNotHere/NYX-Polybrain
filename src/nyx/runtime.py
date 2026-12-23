@@ -3,6 +3,7 @@
 import asyncio
 import json
 import random
+import re
 from contextlib import suppress
 from datetime import datetime
 
@@ -200,7 +201,11 @@ class Runtime(Views):
                 )
 
     async def dispatch(self, t):
-        if self.provider.quarantined and not await self.provider.drain():
+        if (
+            self.provider.quarantined
+            and not (t["kind"] == "chat" and self.provider.separate_chat())
+            and not await self.provider.drain()
+        ):
             raise ProviderError("draining")
         if t["kind"] == "chat":
             await self.chat(t, json.loads(t["payload"]))
@@ -283,7 +288,13 @@ class Runtime(Views):
             context,
         )
         refs.extend(h["id"] for h in hits)
-        greeting = len(words(text)) < 3
+        greeting = bool(
+            re.fullmatch(
+                r"(?:hi|hello|hey|good (?:morning|afternoon|evening)|i['’]?m back|back)(?:[, ]+nyx)?[!. ]*",
+                text.strip(),
+                re.IGNORECASE,
+            )
+        )
         pending = None
         for row in s.rows(
             "select * from deliveries where status in ('pending','acknowledged','surfaced') order by ts desc limit 20"
@@ -299,9 +310,21 @@ class Runtime(Views):
                 refs += cites
                 break
 
+        streamed = ""
+
         async def delta(chunk):
+            nonlocal streamed
             if not s.current(t):
                 raise RuntimeError("stale")
+            streamed += chunk
+            if not safe_text(streamed):
+                raise PermissionError("protected output")
+            # Hold possible credentials until the complete answer is validated.
+            if re.search(
+                r"(?i)(?:sk-|ghp_|github_pat_|AKIA|https?://|-----BEGIN|authorization:|password|passwd|api[_ -]?key|secret|token|access[_ -]?key)",
+                streamed,
+            ):
+                return
             s.q(
                 "update turns set text=text||?,status='streaming' where id=?",
                 (chunk, key),
@@ -332,7 +355,7 @@ class Runtime(Views):
             return
         else:
             system = (
-                "Respond naturally and briefly as NYX. Do not announce background work. Be honest about uncertainty and tool limits. No actions have been performed. Follow factual accuracy first, user direction next, then style. "
+                "Respond naturally and briefly as NYX. Be specific, avoid automatic agreement. Never claim you changed yourself, know why a behavior occurred, or promise future changes. Do not announce background work. No actions have been performed. Follow factual accuracy first, user direction next, then style. "
                 + encode(s.profile())
             )
             system += (

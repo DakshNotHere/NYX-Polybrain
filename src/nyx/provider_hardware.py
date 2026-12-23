@@ -131,6 +131,22 @@ def recommend(
         offload[name] = 0 if gpu and vram < 512 * MIB else None
         residency[name] = "10m" if index == 0 else "1m"
 
+    # Prefer co-residency over a longer cache. Keep enough room for a relay step.
+    if len(limits) > 1 and sum(limits.values()) > vram:
+        target_ctx = min(contexts.values()) - 512
+        while target_ctx >= 4096:
+            trial = {
+                m: specs[m]["weights"] + 512 * MIB + target_ctx * specs[m]["cache"]
+                for m in limits
+            }
+            if sum(trial.values()) <= vram:
+                limits = trial
+                contexts = dict.fromkeys(limits, target_ctx)
+                reasons.append(
+                    "Shorter context preserves chat residency under background load."
+                )
+                break
+            target_ctx -= 512
     pair = len(limits) > 1 and sum(limits.values()) <= vram
     if len(limits) > 1 and not pair:
         reasons.append(

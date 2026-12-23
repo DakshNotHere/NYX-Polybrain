@@ -6,11 +6,14 @@ import asyncio
 import hashlib
 import json
 import math
+import os
 import platform
 import re
 import time
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import psutil
@@ -187,10 +190,75 @@ class Provider:
         self._settings: dict = {}
         self._sizes: dict[str, int] = {}
         self.quarantined: str | None = None
+        self._pending_barriers: set[str] = set()
+        self._fence_home: Path | None = None
+        self._fences: dict[str, set[Path]] = {}
         self.last_route: dict[str, Any] = {}
         self._slot = asyncio.Lock()
         self._background_slot = asyncio.Lock()
         self._report: Report | None = self._simulated_report() if demo else None
+
+    def bind_quarantine(self, home: Path) -> None:
+        """Restore unresolved dispatches under the runtime's single-writer lock."""
+        if self.demo:
+            return
+        if self._slot.locked() or self._background_slot.locked():
+            raise ProviderError("draining")
+        folder = Path(home) / "provider-quarantine"
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if folder.is_symlink() or folder.is_junction():
+            raise ProviderError("quarantine_mismatch")
+        for path in folder.iterdir():
+            # A crash before atomic replacement precedes the HTTP dispatch.
+            if path.suffix == ".tmp":
+                continue
+            if (
+                path.is_symlink()
+                or not re.fullmatch(r"[0-9a-f]{32}\.json", path.name)
+                or not path.is_file()
+            ):
+                raise ProviderError("quarantine_mismatch")
+            record = _decode(path.read_bytes())
+            name = record.get("model")
+            if (
+                name not in self.models
+                or record.get("endpoint") != self.endpoint
+                or record.get("serial") is not self.serial
+                or record.get("schema") != 1
+            ):
+                raise ProviderError("quarantine_mismatch")
+            self._fences.setdefault(name, set()).add(path)
+            self._quarantine(name)
+        self._fence_home = folder
+
+    def _quarantine(self, name: str) -> None:
+        if self.quarantined and self.quarantined != name:
+            self._pending_barriers.add(self.quarantined)
+        self._pending_barriers.discard(name)
+        self.quarantined = name
+
+    def _before_dispatch(self, model: str) -> Path | None:
+        # One receipt per request handles overlapping slots. A drain probe already
+        # has a receipt and must leave it intact if the probe itself fails.
+        if self._fence_home is None or model == self.quarantined:
+            return None
+        path = self._fence_home / f"{uuid4().hex}.json"
+        temp = path.with_suffix(".tmp")
+        data = {
+            "schema": 1,
+            "endpoint": self.endpoint,
+            "serial": self.serial,
+            "model": model,
+        }
+        try:
+            with temp.open("x", encoding="utf8") as file:
+                json.dump(data, file)
+                file.flush()
+                os.fsync(file.fileno())
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+        return path
 
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -376,14 +444,38 @@ class Provider:
             tags.get(name) == cap.digest for name, cap in self._report.models.items()
         )
 
+    def separate_chat(self) -> bool:
+        """A stopped worker fences its own runner, even when chat has a separate GPU allocation."""
+        if (
+            not self.quarantined
+            or not self.serial
+            or not self._report
+            or not self.models
+        ):
+            return False
+        chat = self.models[0]
+        if chat == self.quarantined or chat in self._pending_barriers:
+            return False
+        profiles = self._report.models
+        return all(
+            name in profiles
+            and profiles[name].vram_bytes
+            and profiles[name].vram_bytes == profiles[name].model_bytes
+            and self._settings.get("keep_alive", {}).get(name, "0s") != "0s"
+            for name in (self.quarantined, chat)
+        )
+
     def route(
         self, role: str, input_tokens: int = 0, output_tokens: int = 256, **policy: Any
     ) -> str:
         if not self._report or not self._report.models:
             raise ProviderError("uncalibrated")
         if self.quarantined:
-            raise ProviderError("draining")
-        default = self.models[0] if role == "conversation" else self.models[-1]
+            if role != "conversation" or not self.separate_chat():
+                raise ProviderError("draining")
+            policy["fixed"] = self.models[0]
+        ranked = self.models if role == "conversation" else self.models[::-1]
+        default = next(name for name in ranked if name in self._report.models)
         policy.setdefault("preferred", default)
         self.last_route = choose(
             self._report.models, role, input_tokens, output_tokens, **policy
@@ -425,13 +517,18 @@ class Provider:
             else self._slot
         )
         async with lane:
-            if self.quarantined:
+            if self.quarantined and not (
+                role == "conversation"
+                and self.separate_chat()
+                and model == self.models[0]
+            ):
                 raise ProviderError("draining")
             if not self._report or model not in self._report.models:
                 raise ProviderError("uncalibrated")
             if schema is not None and not self._report.models[model].structured:
                 raise ProviderError("unsupported")
             if self.demo:
+                await asyncio.sleep(0)
                 if simulated is None:
                     raise ProviderError("invalid")
                 if schema is not None:
@@ -497,8 +594,10 @@ class Provider:
         parts = []
         done = False
         dispatched = False
+        receipt = None
         try:
             async with asyncio.timeout(self.deadline), self._client() as client:
+                receipt = self._before_dispatch(model)
                 dispatched = True
                 async with client.stream("POST", "/api/chat", json=payload) as response:
                     if response.status_code != 200:
@@ -540,7 +639,11 @@ class Provider:
         finally:
             # A closed socket does not prove a worker has stopped generating.
             if dispatched and not done:
-                self.quarantined = model
+                self._quarantine(model)
+                if receipt:
+                    self._fences.setdefault(model, set()).add(receipt)
+            elif receipt:
+                receipt.unlink(missing_ok=True)
         text = "".join(parts)
         if first is None or packet.get("done_reason", "stop") != "stop":
             raise ProviderError("invalid")
@@ -572,14 +675,21 @@ class Provider:
             try:
                 if not await self.verify(devices=False):
                     return False
-                await self._show(self.quarantined)
-                await self._barrier(self.quarantined)
+                while self.quarantined:
+                    await self._show(self.quarantined)
+                    await self._barrier(self.quarantined)
+                    self.quarantined = (
+                        self._pending_barriers.pop() if self._pending_barriers else None
+                    )
             except ProviderError:
                 return False
             return True
 
     async def _barrier(self, name: str) -> None:
         await self._chat(name, [{"role": "user", "content": "Reply with just OK."}], 16)
+        for path in self._fences.get(name, set()):
+            path.unlink(missing_ok=True)
+        self._fences.pop(name, None)
         self.quarantined = None
 
     def context_for(self, name: str) -> int:

@@ -1,6 +1,7 @@
 """Steps read durable state. Each transition is fenced by the current task lease."""
 
 import json
+import re
 
 from .cognition import (
     Candidate,
@@ -128,8 +129,19 @@ class Relay:
         turn = s.get("turns", json.loads(t["payload"])["turn"])
         current = self.mem.read(turn["source"])
         earlier = self.mem.recall(turn["text"], 12, scope="memory")
+        # Add recent statements when a paraphrase has no lexical match.
+        earlier.extend(self.mem.list(8))
         records = pack(
-            [current] + [r for r in earlier if r["kind"] == "statement"],
+            [current]
+            + [
+                r
+                for r in earlier
+                if r["kind"] in ("statement", "correction")
+                and s.q(
+                    "select 1 from mem_records where id=? and rowid < (select rowid from mem_records where id=?)",
+                    (r["id"], current["id"]),
+                ).fetchone()
+            ],
             self.rt.provider.context,
         )
         if not records or records[0]["id"] != current["id"]:
@@ -162,13 +174,23 @@ class Relay:
             s.finish(t, "candidate" if ok else "declined", refs)
 
     def tool(self, t, request):
+        from .execution import publication_recorded
+
         s = self.s
         if not s.current(t):
             raise RuntimeError("expired")
-        if not s.q(
-            "update intentions set tools=tools+1 where id=? and tools<?",
-            (t["intention"], self.cfg.max_tools),
-        ).rowcount:
+        # Recovery may find the export already verified before the checkpoint
+        # was committed. Re-read and validate it, without spending a second call.
+        replay = request["tool"] == "create_artifact" and publication_recorded(
+            self.mem, t["id"]
+        )
+        if (
+            not replay
+            and not s.q(
+                "update intentions set tools=tools+1 where id=? and tools<?",
+                (t["intention"], self.cfg.max_tools),
+            ).rowcount
+        ):
             raise Limit("tool allowance")
         start = self.rt.clock.elapsed()
         result = execute(
@@ -189,6 +211,17 @@ class Relay:
             else []
         )
         seconds = self.rt.clock.elapsed() - start
+        if (
+            replay
+            and result["ok"]
+            and s.q(
+                "SELECT 1 FROM actions WHERE task=? AND tool=? AND status='verified'",
+                (t["id"], request["tool"]),
+            ).fetchone()
+        ):
+            if seconds > self.cfg.tool_deadline:
+                raise TimeoutError
+            return value
         summary = (
             value
             if request["tool"] == "create_artifact"
@@ -230,7 +263,10 @@ class Relay:
         )
 
     def research(self, t, g, state):
-        query = state["query"] + " " + g["title"]
+        base = [self.mem.read(i) for i in json.loads(g["refs"]) if self.mem.valid(i)]
+        query = " ".join(
+            [state["query"], *(r["text"][:180] for r in base[:3]), g["title"]]
+        )
         rows = self.tool(
             t,
             {
@@ -240,7 +276,23 @@ class Relay:
                 "scope": "project",
             },
         )
-        base = [self.mem.read(i) for i in json.loads(g["refs"]) if self.mem.valid(i)]
+        # A revision often shares only its heading with the matching version.
+        if (
+            rows
+            and len(rows) < min(self.cfg.research_hits, 8)
+            and g["tools"] + 4 < self.cfg.max_tools
+        ):
+            headings = " ".join(r["text"].splitlines()[0][:100] for r in rows[:3])
+            related = self.tool(
+                t,
+                {
+                    "tool": "search",
+                    "scope": "project",
+                    "query": headings,
+                    "limit": min(15, self.cfg.research_hits),
+                },
+            )
+            rows += [r for r in related if r["id"] not in {x["id"] for x in rows}]
         known = [self.mem.read(i) for i in state["sources"] if self.mem.valid(i)]
         records = pack(
             base[:1]
@@ -269,7 +321,7 @@ class Relay:
                 raise Limit("no progress")
         else:
             state["unchanged"] = 0
-        state["queries"].append(goal_key(query))
+        state["queries"].append(goal_key(state["query"] + " " + g["title"]))
         state["sources"] = new
         return records
 
@@ -312,6 +364,19 @@ class Relay:
                     raise Limit("unverified output")
                 self.rt.fault("published")
             else:
+                # Match revision headings without accepting claims in them as truth.
+                groups: dict[str, list[int]] = {}
+                for index, record in enumerate(records):
+                    if record["kind"] == "file":
+                        header = record["text"].splitlines()[0].strip().casefold()
+                        groups.setdefault(header, []).append(index)
+                shared = [indexes for indexes in groups.values() if len(indexes) > 1]
+                context["document_groups_with_identical_heading"] = shared
+                context["scope_note"] = (
+                    "Compare these matching headings for differences within a version. Cite both if incompatible."
+                    if shared
+                    else "No repeated document heading found. Distinguish version changes from contradictions."
+                )
                 if kind == "evaluation":
                     context["hypothesis"] = state["hypothesis"]
                 if kind == "planning":
@@ -366,13 +431,34 @@ class Relay:
             elif kind == "planning":
                 known = {r["id"]: r for r in records}
                 confidence = result.confidence
-                if state.get("review", {}).get("disposition") == "conflicting":
+                if (
+                    state.get("review", {}).get("disposition") == "conflicting"
+                    and shared
+                ):
                     confidence = "conflicting"
-                if confidence == "supported" and (
-                    not any(known[i]["kind"] == "file" for i in refs)
-                    or state.get("review", {}).get("disposition") != "supported"
+                if not groups:
+                    confidence = "provisional"
+                # A critique of a hypothesis cannot certify a later generated comparison.
+                # Only literal verified observations can carry the stronger label.
+                if confidence == "supported" and not any(
+                    known[i]["kind"] in ("verified", "observation")
+                    and result.comparison.strip() == known[i]["text"].strip()
+                    for i in refs
                 ):
                     confidence = "provisional"
+                claim = re.sub(
+                    r"(?i)\b(?:records?|sources?|citations?)\s*#?\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+)\d+)*",
+                    "",
+                    result.comparison,
+                )
+                numbers = set(re.findall(r"\b\d+(?:\.\d+)?%?", claim))
+                observed = set(
+                    re.findall(
+                        r"\b\d+(?:\.\d+)?%?", " ".join(known[i]["text"] for i in refs)
+                    )
+                )
+                if numbers - observed:
+                    raise ValueError("comparison includes ungrounded quantities")
                 lines = [
                     "## " + confidence.title() + " proposal",
                     result.comparison,
@@ -390,9 +476,15 @@ class Relay:
                     "Check — " + result.check,
                     "Sources",
                 ]
+                if confidence == "conflicting":
+                    refs = list(
+                        dict.fromkeys(
+                            refs + [records[i]["id"] for group in shared for i in group]
+                        )
+                    )
                 for ref in refs:
                     lines.append(
-                        f"- [{ref}] {known[ref]['origin']} — {known[ref]['text'][:180]}"
+                        f"- Record {list(known).index(ref)} [{ref}] {known[ref]['origin']} — {known[ref]['text'][:360]}"
                     )
                 state["body"] = "\n\n".join(lines)
                 if not safe_text(state["body"]):

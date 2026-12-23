@@ -96,11 +96,15 @@ class Views:
         else:
             raise LookupError
         for r in decode_rows(rows):
+            refs = r.get("refs", [])
+            if path == "/intentions":
+                # The original request can still be current while a later
+                # document embedded in a draft or review has been revoked.
+                refs = refs + r["state"].get("sources", [])
             if (
-                r.get("refs")
-                and path
+                path
                 in ("/findings", "/deliveries", "/turns", "/intentions", "/reviews")
-                and not all(self.mem.valid(ref) for ref in r["refs"])
+                and not all(self.mem.valid(ref) for ref in refs)
             ):
                 keep = {
                     k: r[k]

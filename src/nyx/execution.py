@@ -411,6 +411,14 @@ class Create(_Tool):
 REQUEST = TypeAdapter(Annotated[Search | Read | Create, Field(discriminator="tool")])
 
 
+def publication_recorded(memory: Memory, operation_id: str) -> bool:
+    """A verified journal entry denotes a charged operation, not proof of current content."""
+    return memory.db.execute(
+        "SELECT 1 FROM mem_artifacts WHERE operation=? AND state='verified'",
+        (digest(operation_id.encode()),),
+    ).fetchone() is not None
+
+
 def execute(
     memory: Memory,
     request: dict,

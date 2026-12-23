@@ -23,7 +23,8 @@ async def say(rt, text):
 
 
 @pytest.mark.parametrize("baseline", [False, True])
-async def test_demo(tmp_path, baseline):
+async def test_demo(tmp_path, baseline, monkeypatch):
+    monkeypatch.setattr("nyx.runtime.resources", lambda: {"ram_percent": 50})
     root = tmp_path / "docs"
     root.mkdir()
     (root / "a.md").write_text(
