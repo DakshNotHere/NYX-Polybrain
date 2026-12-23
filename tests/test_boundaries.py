@@ -1,0 +1,147 @@
+"""Tests at the boundary between generative text, durable state and user control."""
+
+import asyncio
+import json
+
+import pytest
+
+from nyx.cognition import Proposal
+from nyx.core import Settings, uid
+from nyx.runtime import Runtime
+
+
+@pytest.fixture
+async def rt(tmp_path):
+    instance = Runtime(Settings(home=tmp_path / "test", high=100))
+    try:
+        yield instance
+    finally:
+        await instance.close()
+
+
+async def turn(rt, text):
+    item = await rt.request(
+        "POST", "/turns", {"session": "a", "text": text, "request_id": uid()}
+    )
+    async with asyncio.timeout(4):
+        while rt.active or rt.s.rows(
+            "select id from tasks where status in ('queued','running','retry-wait')"
+        ):
+            if rt.loop_task.done():
+                await rt.loop_task
+            await asyncio.sleep(0.005)
+    return rt.s.get("turns", item["answer"])
+
+
+@pytest.mark.parametrize(
+    "chunks",
+    [
+        ["First ", "pass", "word:", " dangerous-content"],
+        ["First s", "k-", "partial-data", "-dangerous-content"],
+        ["First ", "api_", "key = ", "dangerous-content"],
+    ],
+)
+async def test_no_secret_in_hud_or_replay(rt, chunks):
+    snapshots = []
+
+    async def fake(*args, on_delta, **kwargs):
+        for part in chunks:
+            await on_delta(part)
+            snapshots.append(json.dumps(rt.inspect("/turns", {"session": "a"})))
+            snapshots.append(json.dumps(rt.inspect("/events", {})))
+        raise AssertionError("unfiltered credential")
+
+    rt.provider.generate = fake
+    await rt.start()
+    result = await turn(rt, "Hello")
+    assert result["status"] == "failed"
+    assert isinstance(rt.trace_error, PermissionError)
+    assert not any("dangerous-content" in s or "partial-data" in s for s in snapshots)
+    assert "dangerous-content" not in json.dumps(rt.inspect("/events", {}))
+
+
+async def test_short_question_not_displaced_and_ack_does_not_repeat(rt):
+    await rt.start()
+    await turn(rt, "Investigate battery longevity")
+    assert rt.s.one("select status from deliveries")["status"] == "pending"
+    assert "follow-up" not in (await turn(rt, "What is 2+2?"))["text"]
+    assert rt.s.one("select status from deliveries")["status"] == "pending"
+    assert "follow-up" in (await turn(rt, "Hello NYX!"))["text"]
+    assert rt.s.one("select status from deliveries")["status"] == "surfaced"
+    assert "follow-up" not in (await turn(rt, "Hi!"))["text"]
+
+
+async def test_invented_quantities_cannot_be_published(rt, monkeypatch):
+    async def invent(*args, **kwargs):
+        return Proposal(
+            comparison="500 trials showed an increase to 99 hours.",
+            caution="Unverified.",
+            recommendations=["Repeat the trial."],
+            check="Review the result.",
+            citations=[0],
+            confidence="supported",
+        )
+
+    ref = rt.mem.add("One battery trial measured six hours.", "observation", "lab")
+    k = rt.relay.create(
+        "battery",
+        "Study battery results",
+        "Requested",
+        [ref],
+        "battery",
+        "Report result",
+        4,
+    )
+    for _ in range(3):
+        await rt.dispatch(rt.s.claim())
+    monkeypatch.setattr(rt.relay, "reason", invent)
+    task = rt.s.claim()
+    with pytest.raises(ValueError, match="ungrounded"):
+        await rt.dispatch(task)
+    assert rt.s.get("intentions", k)["steps"] == 3
+    assert not rt.s.rows("select id from deliveries")
+    assert not rt.s.rows("select id from findings where kind='proposal'")
+
+
+async def test_profile_rollback_and_turn_idempotence(rt):
+    original = rt.inspect("/profiles", {})["items"][0]
+    candidate = {**original["profile"], "core": "Speak in short sentences."}
+    saved = await rt.request(
+        "POST", "/profiles", {"request_id": uid(), "profile": candidate}
+    )
+    assert rt.s.profile() == original["profile"]
+    for profile in (saved, original):
+        await rt.request(
+            "POST", "/profiles/" + profile["id"] + "/activate", {"request_id": uid()}
+        )
+        assert rt.s.profile() == (
+            candidate if profile is saved else original["profile"]
+        )
+    request = {"session": "demo", "text": "Hi", "request_id": uid()}
+    first = await rt.request("POST", "/turns", request)
+    assert await rt.request("POST", "/turns", request) == first
+    with pytest.raises(RuntimeError):
+        await rt.request("POST", "/turns", {**request, "text": "Different"})
+    assert len(rt.s.rows("select id from tasks")) == 1
+
+
+async def test_temporary_tone_is_scoped_to_current_request(rt, monkeypatch):
+    prompts = []
+    original = rt.infer
+
+    async def watch(t, role, messages, *args, **kwargs):
+        prompts.append(messages[0]["content"])
+        return await original(t, role, messages, *args, **kwargs)
+
+    monkeypatch.setattr(rt, "infer", watch)
+    profile = rt.s.profile()
+    await rt.start()
+    await rt.request(
+        "POST",
+        "/turns",
+        {"session": "tone", "text": "Hi", "tone": "formal", "request_id": uid()},
+    )
+    await turn(rt, "Hello")
+    assert "Temporary tone for this session only: formal" in prompts[0]
+    assert "Temporary tone" not in prompts[-1]
+    assert rt.s.profile() == profile

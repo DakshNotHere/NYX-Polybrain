@@ -27,10 +27,23 @@ class Relay:
         self.mem = runtime.mem
 
     def create(
-        self, topic, objective, reason, refs, query, finish, priority, explicit=False
+        self,
+        topic,
+        objective,
+        reason,
+        refs,
+        query,
+        finish,
+        priority,
+        explicit=False,
+        *,
+        revision_of=None,
+        evidence=(),
     ):
+        from datetime import datetime
+
         s = self.s
-        norm = goal_key(topic)
+        norm = goal_key(topic) if revision_of is None else revision_of["goal_key"]
         all_goals = s.rows("select * from intentions order by rowid desc")
         active = [
             g
@@ -39,6 +52,8 @@ class Relay:
         ]
         previous = None
         for g in all_goals:
+            if revision_of is not None and g["goal_key"] != norm:
+                continue
             common = words(g["title"]) & words(objective)
             if g["goal_key"] != norm and (
                 not common
@@ -46,6 +61,12 @@ class Relay:
                 < 0.8
             ):
                 continue
+            if revision_of is not None:
+                # A newer revision, including a dismissal, wins over the old result.
+                if g["id"] != revision_of["id"] or g["status"] != "completed":
+                    return None
+                previous = g["id"]
+                break
             if g in active:
                 merged = list(dict.fromkeys(json.loads(g["refs"]) + refs))
                 s.q(
@@ -57,21 +78,40 @@ class Relay:
             if not explicit and g["status"] in ("cancelled", "archived"):
                 return None
             if g["status"] == "completed":
-                if not explicit and all(
-                    self.mem.valid(k) for k in json.loads(g["refs"])
-                ):
-                    s.event("reuse", intention=g["id"])
-                    return g["id"]
+                if not explicit:
+                    prior = json.loads(g["refs"]) + json.loads(g["state"]).get(
+                        "sources", []
+                    )
+                    if all(self.mem.valid(k) for k in prior):
+                        s.event("reuse", intention=g["id"])
+                        return g["id"]
+                    # Never reuse a stale result or reopen it just because it is stale.
+                    return None
                 previous = g["id"]
                 break
         if len(active) >= self.cfg.max_active and not explicit:
             s.event("candidate_parked", reason="capacity")
             return None
+        day = datetime.fromtimestamp(s.now()).date().isoformat()
+        if (
+            not explicit
+            and s.q(
+                "select 1 from daily where day=? and tokens>=?", (day, self.cfg.daily)
+            ).fetchone()
+        ):
+            s.event("candidate_parked", reason="daily allowance")
+            return None
         key = uid()
         state = {
             "query": query,
+            "initial_query": query,
+            # Index insertions are append-only, even when a record is forgotten.
+            # Use their order rather than comparing filesystem timestamps.
+            "source_cursor": s.q(
+                "select coalesce(max(rowid),0) from mem_records"
+            ).fetchone()[0],
             "next": "research",
-            "sources": [],
+            "sources": list(evidence),
             "queries": [],
             "unchanged": 0,
         }
@@ -92,28 +132,139 @@ class Relay:
                 previous,
             ),
         )
+        if previous is not None:
+            for edge in s.rows(
+                "select parent from dependencies where child=?", previous
+            ):
+                s.depend(key, edge["parent"])
         s.enqueue("research", {}, key, priority)
         s.event("intention", intention=key)
         return key
 
     def reactivate(self):
+        """Reopen only on newly indexed matching content, never on the passage of time."""
+        from datetime import datetime
+
+        from .memory import _tokens
+
         s = self.s
+        if not self.cfg.background or s.control()["mode"] != "running":
+            return
+        day = datetime.fromtimestamp(s.now()).date().isoformat()
+        if s.q(
+            "select 1 from daily where day=? and tokens>=?", (day, self.cfg.daily)
+        ).fetchone():
+            return
+        cursor = s.q(
+            "select coalesce(max(rowid),0) from mem_records where kind='file'"
+        ).fetchone()[0]
+        if not cursor:
+            return
+        # Startup may index the project after the request was saved. Those files
+        # are already available to the first research step.
+        s.q(
+            """update intentions set state=json_set(state,'$.source_cursor',?)
+            where status='queued' and steps=0 and tools=0
+            and coalesce(json_extract(state,'$.source_cursor'),0)<?""",
+            (cursor, cursor),
+        )
         for goal in s.rows(
-            "select * from intentions where status='blocked' and error in ('no progress','missing evidence','ScopeError')"
+            """select * from intentions i where scope='local' and
+            (status='completed' or (status='blocked' and error in ('no progress','missing evidence','ScopeError')))
+            and not exists(select 1 from intentions newer where newer.rowid>i.rowid
+                and (newer.previous=i.id or (newer.scope=i.scope and newer.goal_key=i.goal_key)))
+            order by priority desc,rowid"""
         ):
             state = json.loads(goal["state"])
-            rows = self.mem.recall(state["query"], 15, scope="project")
-            if any(h["id"] not in state["sources"] for h in rows):
-                with s.tx():
-                    state.update(next="research", unchanged=0)
+            refs = json.loads(goal["refs"])
+            old = encode(state["sources"])
+            boundary = state.get("source_cursor")
+            if boundary is None:
+                # Existing investigations may predate the explicit cursor.
+                boundary = s.q(
+                    "select coalesce(max(rowid),0) from mem_records where id in (select value from json_each(?))",
+                    (encode(refs + state["sources"]),),
+                ).fetchone()[0]
+            if (
+                cursor <= boundary
+                or not refs
+                or not all(self.mem.valid(k) for k in refs)
+            ):
+                continue
+            # Scope checks on the original request are mandatory. Only stale file
+            # versions may be replaced, never a withdrawn statement or a forgotten file.
+            prior = s.rows(
+                """select id,kind,state from mem_records where id in (select value from json_each(?))""",
+                old,
+            )
+            if any(
+                r["state"] == "forgotten"
+                or (r["kind"] != "file" and not self.mem.valid(r["id"]))
+                for r in prior
+            ):
+                continue
+            query = state.get("initial_query", state["query"])
+            # Match the new rows directly. Old high-ranking results could otherwise
+            # fill a bounded recall page and hide newly indexed evidence.
+            match = _tokens(query + " " + state["query"]) or '""'
+            updates = s.rows(
+                """select r.id from mem_records r
+                where r.rowid>? and r.kind='file' and r.state='current' and (
+                  (r.rowid in (select rowid from mem_search where rowid>? and mem_search match ?) and not exists (
+                      select 1 from mem_records seen where seen.version=r.version
+                      and seen.kind='file' and seen.rowid<=?))
+                  or exists (select 1 from mem_records prior
+                     where prior.id in (select value from json_each(?))
+                     and prior.source=r.source and prior.version!=r.version))
+                order by r.rowid limit ?""",
+                boundary,
+                boundary,
+                match,
+                boundary,
+                old,
+                self.cfg.research_hits,
+            )
+            fresh = [r["id"] for r in updates if self.mem.valid(r["id"])]
+            if not fresh:
+                continue
+            with s.tx():
+                if goal["status"] == "completed":
+                    key = self.create(
+                        goal["title"],
+                        goal["title"],
+                        goal["reason"],
+                        refs,
+                        query,
+                        goal["completion"],
+                        goal["priority"],
+                        revision_of=goal,
+                        evidence=fresh,
+                    )
+                    if key is None:
+                        continue
+                else:
+                    key = goal["id"]
+                    # Rebuild the next prompt without retired text. Keep the same
+                    # intention, usage, dependencies and attempt counters.
+                    state = {
+                        "query": query,
+                        "initial_query": query,
+                        "source_cursor": cursor,
+                        "next": "research",
+                        "sources": fresh,
+                        "queries": state["queries"],
+                        "unchanged": 0,
+                    }
                     s.q(
-                        "update intentions set state=?,status='queued',error=null,revision=revision+1 where id=?",
-                        (encode(state), goal["id"]),
+                        "update intentions set state=?,status='queued',error=null,revision=revision+1,updated=? where id=?",
+                        (encode(state), s.now(), key),
                     )
                     s.q(
-                        "update tasks set status='queued',kind='research' where intention=? and status='blocked'",
-                        (goal["id"],),
+                        "update tasks set status='queued',kind='research',error=null,due=? where intention=? and status='blocked'",
+                        (s.now(), key),
                     )
+                s.event("new_evidence", intention=key, previous=goal["id"], refs=fresh)
+            self.rt.wake.set()
 
     async def reason(self, t, schema, role, records, context):
         fake = None
@@ -142,7 +293,7 @@ class Relay:
                     (r["id"], current["id"]),
                 ).fetchone()
             ],
-            self.rt.provider.context,
+            self.rt._context,
         )
         if not records or records[0]["id"] != current["id"]:
             raise Limit("context allowance")
@@ -300,7 +451,7 @@ class Relay:
             + known
             + base[1:]
             + self.mem.recall(query, 10, scope="memory"),
-            self.rt.provider.context,
+            self.rt._context,
         )
         if not records:
             raise Limit("missing evidence")
@@ -351,7 +502,7 @@ class Relay:
             self.rt.fault("observation")
         else:
             records = pack(
-                [self.mem.read(i) for i in state["sources"]], self.rt.provider.context
+                [self.mem.read(i) for i in state["sources"]], self.rt._context
             )
             if not records:
                 raise Limit("missing evidence")

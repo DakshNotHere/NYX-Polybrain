@@ -101,11 +101,13 @@ class Views:
                 # The original request can still be current while a later
                 # document embedded in a draft or review has been revoked.
                 refs = refs + r["state"].get("sources", [])
-            if (
-                path
-                in ("/findings", "/deliveries", "/turns", "/intentions", "/reviews")
-                and not all(self.mem.valid(ref) for ref in refs)
-            ):
+            if path in (
+                "/findings",
+                "/deliveries",
+                "/turns",
+                "/intentions",
+                "/reviews",
+            ) and not all(self.mem.valid(ref) for ref in refs):
                 keep = {
                     k: r[k]
                     for k in ("id", "revision", "refs", "role", "priority")
@@ -137,7 +139,15 @@ class Views:
                     "insert into turns(id,session,role,text,status,ts,source) values(?,?,?,?,?,?,?)",
                     (id, session, role, msg, status, s.now(), source),
                 )
-            s.enqueue("chat", {"turn": key, "answer": answer, "session": session})
+            s.enqueue(
+                "chat",
+                {
+                    "turn": key,
+                    "answer": answer,
+                    "session": session,
+                    "tone": data.get("tone"),
+                },
+            )
             return {"id": key, "answer": answer, "status": "accepted"}
         if path == "/controls":
             if data["revision"] != ctrl["revision"]:

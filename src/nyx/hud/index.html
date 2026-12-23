@@ -65,6 +65,12 @@
           <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
           <div class="row">
             <small id="chat-model">Checking model</small>
+            <select id="tone" aria-label="Tone for this session" title="Temporary tone for this session">
+              <option value="">Default tone</option>
+              <option value="brief">Brief</option>
+              <option value="playful">Playful</option>
+              <option value="formal">Formal</option>
+            </select>
             <button class="primary" id="send" disabled>Send <span aria-hidden="true">↑</span></button>
           </div>
         </form>

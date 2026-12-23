@@ -143,11 +143,15 @@ $("stop").onclick = () => confirmAction(
     notify("Stop requested. Start NYX again to reconnect.");
   }, true
 );
+const toneKey = () => "nyx-tone-" + session;
+$("tone").value = sessionStorage.getItem(toneKey()) || "";
+$("tone").onchange = () => sessionStorage.setItem(toneKey(), $("tone").value);
 $("session").onclick = () => editor("Open session",
   "Enter an existing session name or choose a new name. Use letters, numbers, dots, colons, hyphens or underscores.",
   session, "Open", name => {
     if (!/^[\w.:-]{1,128}$/.test(name)) throw new Error("Choose a valid session name.");
     session = name;
+    $("tone").value = sessionStorage.getItem(toneKey()) || "";
     sessionStorage.setItem("nyx-chat", session);
     turnOffset = 0;
     partial = null;
@@ -212,7 +216,8 @@ $("composer").onsubmit = async e => {
   const text = $("message").value.trim();
   if (!text || busy) return;
   busy = $("send").disabled = true;
-  if (pending?.text !== text || pending.session !== session) pending = { session, text, request_id: id() };
+  const tone = $("tone").value || undefined;
+  if (pending?.text !== text || pending.session !== session || pending.tone !== tone) pending = { session, tone, text, request_id: id() };
   try {
     await api("turns", pending);
     pending = null;

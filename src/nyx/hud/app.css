@@ -80,6 +80,8 @@ section { display: flex; flex-direction: column; min-height: 0; }
 #composer:focus-within { border-color: var(--accent); }
 #message { background: transparent; outline: none; border: none; padding: 3px; max-height: 30vh; font-size: 16px; }
 #composer .row { margin-top: 4px; flex-wrap: nowrap; }
+#tone { margin-left:auto; max-width:44%; font-size:.8rem; padding:.35rem; }
+#chat-model { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 #send { flex-shrink: 0; }
 #pending { width: calc(100% - 5vw); margin-bottom: 12px; }
 #inbox { color: var(--accent); }

@@ -47,6 +47,7 @@ class Mutation(Payload):
 class Turn(Mutation):
     session: Identifier = "main"
     text: Text
+    tone: Literal["brief", "playful", "formal"] | None = None
 
 
 class Control(Mutation):
