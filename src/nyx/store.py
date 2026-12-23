@@ -179,8 +179,17 @@ class Store:
         return bool(
             self.q(
                 """select 1 from tasks t,controls c where t.id=? and t.status='running' and t.token=? and t.revision=?
+            and t.kind=? and t.intention is ?
+            and (t.intention is null or exists(select 1 from intentions i where i.id=t.intention and i.status='running'))
             and t.expires>? and (t.kind='chat' and c.mode!='stopped' or t.epoch=c.epoch and c.mode='running')""",
-                (t["id"], t["token"], t["revision"], self.now()),
+                (
+                    t["id"],
+                    t["token"],
+                    t["revision"],
+                    t["kind"],
+                    t["intention"],
+                    self.now(),
+                ),
             ).fetchone()
         )
 
@@ -208,6 +217,17 @@ class Store:
             ),
         )
         if row.rowcount:
+            if t["intention"] and reason in ("restart", "expired"):
+                # A hard exit skips the scheduler's monotonic accounting. The
+                # previous lease gives an upper bound without charging downtime
+                # after expiry. A recovered lease is released exactly once.
+                end = min(self.now(), t["expires"])
+                if end < t["started"]:
+                    end = t["expires"]
+                self.q(
+                    "update intentions set seconds=seconds+? where id=?",
+                    (max(0.0, end - t["started"]), t["intention"]),
+                )
             self.set_goal(t, "queued" if status == "retry-wait" else status, reason)
             self.q(
                 "update runs set status='interrupted',error=? where task=? and status='running'",
@@ -246,6 +266,8 @@ class Store:
         self.event("checkpoint", task=t["id"], decision=decision, status=status)
 
     def reserve(self, t, role, model, route, amount):
+        if type(amount) is not int or amount < 1:
+            raise ValueError("invalid token reservation")
         day = datetime.fromtimestamp(self.now()).date().isoformat()
         key = uid()
         with self.tx():
@@ -293,19 +315,26 @@ class Store:
     def settle(self, t, key, status, elapsed, usage, error=None):
         with self.tx():
             run = self.get("runs", key)
+            if run["task"] != t["id"] or run["revision"] != t["revision"]:
+                raise RuntimeError("run belongs to a different task revision")
             if run["status"] != "running":
                 return
-            if not self.current(t):
+            if self.get("tasks", run["task"])["token"] != t["token"]:
+                raise RuntimeError("stale run lease")
+            current = self.current(t)
+            if not current:
                 status = "stale"
             self.q(
                 "update runs set usage=?,status=?,elapsed=?,error=? where id=?",
                 (encode(usage), status, elapsed, error, key),
             )
             if (
-                t["kind"] != "chat"
+                current
+                and t["kind"] != "chat"
                 and usage
                 and all(
-                    usage.get(k) is not None for k in ("input_tokens", "output_tokens")
+                    type(usage.get(k)) is int and usage[k] >= 0
+                    for k in ("input_tokens", "output_tokens")
                 )
             ):
                 refund = (
