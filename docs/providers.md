@@ -4,7 +4,7 @@
 
 Use exact local model IDs from `ollama list` in the live profile. The first is the conversation preference and the last is the deeper worker preference. A single model can perform both roles. The configuration is an allowlist, separate from the installed catalogue. Recalibrate after changing model weights, provider, hardware, configured context or scheduling settings.
 
-1. Select a trusted local Ollama process. Set `OLLAMA_NO_CLOUD=1` before starting it for server-side local-only mode. Review [Ollama's local FAQ](https://docs.ollama.com/faq) for details. For automatic drain after interruption, use a dedicated instance with `OLLAMA_NUM_PARALLEL=1` and `OLLAMA_MAX_LOADED_MODELS=1`, and only then declare `serial = true` in NYX. Avoid sharing it with other workloads.
+1. Select a trusted local Ollama process. Set `OLLAMA_NO_CLOUD=1` before starting it for server-side local-only mode. Review [Ollama's local FAQ](https://docs.ollama.com/faq) for details. For automatic drain after interruption, use a dedicated instance with `OLLAMA_NUM_PARALLEL=1` so each model has a single request lane. Only then declare `serial = true` in NYX. A setting of `OLLAMA_MAX_LOADED_MODELS=2` permits separate resident chat and background models when they fit. Avoid sharing it with other workloads.
 2. Run `uv run nyx doctor --profile live` to check reachability and `uv run nyx calibrate --profile live` to probe configured models. Inspect both `models` and `errors`. A partial calibration can leave only one model eligible. It cannot prove replacement.
 3. For a standalone live adapter smoke test in PowerShell, set `$env:NYX_TEST_MODEL` to one approved installed ID and optionally `$env:NYX_TEST_ENDPOINT` to its loopback endpoint. Run `uv run pytest tests/test_providers.py -m live`. This sends synthetic text only. Without the variable the live smoke skips. Run `uv run pytest tests/test_providers.py -m "not live"` for offline tests.
 
@@ -18,7 +18,22 @@ The coordinator owns the run ID, lease, budget, claims and output schema validat
 
 `await generate(model, messages, *, role, schema, on_delta, max_tokens, simulated)` returns content, observed input and output counts, first substantive delta latency, completion latency, optional loading time and decode speed. The [Ollama chat API](https://docs.ollama.com/api/chat) provides token counts, durations and structured output controls. The request fixes seed 42 and temperature zero. Dialogue always requests `think=false`. The optional worker thinking flag defaults off. Only visible message content reaches callers. JSON responses stay buffered, are checked for object shape and must then pass the domain schema and reference checks. Admission uses a conservative UTF-8 byte estimate plus message overhead, which can reject a prompt that a specific tokenizer could fit. Context is also bounded in the server request. An incomplete response, truncation or missing usage counters fails.
 
-`ProviderError` exposes a stable code and retryability. Deadlines cover preflight and generation. The stream stall limit starts after the first substantive delta. A cancelled coroutine closes its local stream. If a final packet was never observed, `quarantined` retains the model ID. The next call remains blocked until `drain()` observes the same serial model finish a synthetic barrier request, or an operator independently verifies recovery. Neither socket close nor a model residency listing proves physical shutdown.
+`ProviderError` exposes a stable code and retryability. Deadlines cover preflight and generation. The stream stall limit starts after the first substantive delta. A cancelled coroutine closes its local stream. Neither socket close nor a model residency listing proves physical shutdown.
+
+## Interrupted inference and recovery
+
+The runtime binds `Provider.bind_quarantine(profile_home)` under the local profile lock. Each live request first flushes an atomic receipt to `provider-quarantine` inside that profile. A receipt contains the schema version, loopback endpoint, serial setting, configured model ID and model digest. No prompt, response or user identity enters the receipt. A normal terminal packet or explicit HTTP rejection retires it. A crash, transport loss or cancellation before the terminal packet preserves it through restart. If storage cannot create the receipt, NYX aborts before sending the prompt.
+
+When work resumes on the same verified serial model, `drain()` sends a short synthetic prompt to its lane. The lane stays unavailable until the provider finishes that request successfully. Each interrupted model needs its own successful check. A separately calibrated, fully GPU-resident chat model can serve a turn while the worker remains fenced if both have nonzero residency settings. No job can use a quarantined model's capacity on that basis.
+
+For manual recovery when the provider is nonserial, the endpoint or weights changed, or a receipt is damaged, use this sequence.
+
+1. Stop NYX and prevent other clients from submitting jobs to that provider. Record the affected endpoint and model from the HUD or the profile's `provider-quarantine` directory.
+2. Confirm the old inference work has ended. On a dedicated server, shut down the old provider and confirm its server and inference workers have exited. If ownership or termination is unclear, leave the receipts in place.
+3. With NYX still stopped and the previous work verified stopped, rename that profile's `provider-quarantine` directory to a unique archival name. Keep it private. Leave the database, grants and artifacts intact.
+4. Restart the chosen local service. Run `uv run nyx benchmark --profile live` and `uv run nyx doctor --profile live`, then serve the profile. Resume paused work explicitly. Check the status of interrupted tasks before retrying them.
+
+Offline checks in `tests/test_quarantine.py` cover an abrupt process exit during a mocked HTTP response, rejected and malformed streams, repeated failed barriers, per-model recovery, full storage and incompatible configuration.
 
 ## Capacity and measurement
 

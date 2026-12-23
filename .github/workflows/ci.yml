@@ -4,17 +4,32 @@ permissions:
   contents: read
 jobs:
   offline:
+    timeout-minutes: 20
+    env:
+      NYX_HOME: ${{ github.workspace }}/outputs/ci-profile
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - run: uv lock --check
       - run: uv sync --locked --group dev
-      - run: uv run ruff check
-      - run: uv run mypy src
-      - run: uv run pytest -m "not live"
-      - run: uv run nyx init --profile demo
-      - run: uv run nyx doctor --profile demo
+      - name: Verify the source specification and fixture hashes
+        run: >-
+          uv run --locked --offline python -c
+          "from pathlib import Path; from hashlib import sha256; from nyx.evaluation import fixtures;
+          assert sha256(Path('docs/NYX_POLYBRAIN_FOUNDATION.md').read_bytes()).hexdigest() ==
+          '1d2f2a6c6986588597e037c90f84798c2a11ab98e660817fa19a348e0e36eca9';
+          print(fixtures())"
+      - name: Check the installed entry point and demo database
+        run: |
+          uv run --locked --offline nyx init --profile demo
+          uv run --locked --offline nyx doctor --profile demo
+      - run: uv run --locked --offline ruff check src tests eval
+      - run: uv run --locked --offline mypy src
+      - name: Verify contracts, migrations, recovery, HUD and demo experiment
+        run: uv run --locked --offline pytest -m "not live" tests
 

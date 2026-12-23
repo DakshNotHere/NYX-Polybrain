@@ -249,6 +249,11 @@ class Provider:
             "endpoint": self.endpoint,
             "serial": self.serial,
             "model": model,
+            "digest": (
+                self._report.models[model].digest
+                if self._report and model in self._report.models
+                else None
+            ),
         }
         try:
             with temp.open("x", encoding="utf8") as file:
@@ -676,12 +681,18 @@ class Provider:
                 if not await self.verify(devices=False):
                     return False
                 while self.quarantined:
+                    if not self._report or self.quarantined not in self._report.models:
+                        return False
+                    expected = self._report.models[self.quarantined].digest
+                    for path in self._fences.get(self.quarantined, set()):
+                        if _decode(path.read_bytes()).get("digest") != expected:
+                            return False
                     await self._show(self.quarantined)
                     await self._barrier(self.quarantined)
                     self.quarantined = (
                         self._pending_barriers.pop() if self._pending_barriers else None
                     )
-            except ProviderError:
+            except (OSError, ProviderError):
                 return False
             return True
 
