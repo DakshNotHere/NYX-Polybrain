@@ -658,6 +658,8 @@ class Provider:
             elif receipt:
                 receipt.unlink(missing_ok=True)
         text = "".join(parts)
+        if packet.get("done_reason") == "length":
+            raise ProviderError("output_limit")
         if first is None or packet.get("done_reason", "stop") != "stop":
             raise ProviderError("invalid")
         if schema is not None:

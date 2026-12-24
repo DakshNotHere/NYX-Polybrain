@@ -145,3 +145,26 @@ async def test_temporary_tone_is_scoped_to_current_request(rt, monkeypatch):
     assert "Temporary tone for this session only: formal" in prompts[0]
     assert "Temporary tone" not in prompts[-1]
     assert rt.s.profile() == profile
+
+
+@pytest.mark.parametrize("recover", [True, False])
+async def test_length_repair(rt, recover):
+    from nyx.providers import ProviderError
+
+    attempts = []
+    original = rt.provider.generate
+
+    async def limited(model, messages, **kw):
+        attempts.append(kw["max_tokens"])
+        if not recover or len(attempts) == 1:
+            await kw["on_delta"]("partial")
+            raise ProviderError("output_limit")
+        return await original(model, messages, **kw)
+
+    rt.provider.generate = limited
+    await rt.start()
+    result = await turn(rt, "Hi")
+    assert attempts == [384, 768]
+    assert result["status"] == ("final" if recover else "failed")
+    assert "partial" not in result["text"]
+    assert rt.s.rows("select * from runs where error='output_limit'")

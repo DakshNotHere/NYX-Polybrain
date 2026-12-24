@@ -272,8 +272,12 @@ async def _case(cfg, p, case, index, condition, repeat, baseline, explicit=False
                 await rt.start()
                 again = await send(rt, "Hi")
                 await settle(rt)
+                reconnect = rt.s.get("turns", again["answer"])
+                row["reconnect_status"] = reconnect["status"]
                 row["one_delivery"] = (
-                    d["text"] not in rt.s.get("turns", again["answer"])["text"]
+                    reconnect["status"] == "final"
+                    and bool(reconnect["text"].strip())
+                    and d["text"] not in reconnect["text"]
                     and len(rt.inspect("/deliveries", {})["items"]) == 1
                 )
         except (TimeoutError, RuntimeError, ValueError, LookupError, OSError) as exc:

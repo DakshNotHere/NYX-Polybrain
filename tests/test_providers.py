@@ -216,7 +216,7 @@ def test_model_ids(model):
         (400, "unsupported", False, False),
         ("stall", "stall", True, True),
         ("broken", "invalid", False, True),
-        ("long", "invalid", False, False),
+        ("long", "output_limit", False, False),
         ("eof", "invalid", False, True),
         ("missing", "invalid", False, False),
         ("oversized", "context", False, False),
