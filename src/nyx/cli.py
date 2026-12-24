@@ -20,6 +20,7 @@ from . import memory
 from .core import Profile, Settings, uid
 from .providers import ProviderError
 from .runtime import Runtime, adapter
+from .store import install_event_indexes
 
 
 class UsageError(ValueError):
@@ -236,11 +237,15 @@ def validate_snapshot(db):
         or db.execute("pragma foreign_key_check").fetchone()
     ):
         raise UsageError("Backup integrity or schema version check failed.")
-    schema = "select name,sql from sqlite_master where name not like 'sqlite_%'"
+    schema = "select type,name,sql from sqlite_master where name not glob 'sqlite_*'"
     with closing(sqlite3.connect(":memory:")) as template:
         template.executescript(Path(__file__).with_name("001.sql").read_text("utf8"))
         memory.install(template)
-        if dict(db.execute(schema)) != dict(template.execute(schema)):
+        # Earlier v1 backups may lack these indexes. Only exact definitions
+        # added by the migration are optional; reject extra or altered objects.
+        required = set(template.execute(schema))
+        install_event_indexes(template)
+        if not required <= set(db.execute(schema)) <= set(template.execute(schema)):
             raise UsageError("Select a compatible NYX database backup.")
     if db.execute("select mode from controls").fetchall() not in (
         [("running",)],

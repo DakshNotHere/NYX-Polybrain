@@ -1,6 +1,7 @@
 """One SQLite writer. No await or model call inside a transaction."""
 
 import json
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -15,13 +16,29 @@ class Limit(RuntimeError):
     pass
 
 
+def install_event_indexes(db):
+    """Additive indexes shared by v1 migration and backup validation."""
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS selection_event ON events(id) "
+        "WHERE type='selection'"
+    )
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS reflection_run ON runs(task) "
+        "WHERE role='reflection' AND status='completed'"
+    )
+
+
 class Store:
     def __init__(self, cfg: Settings, clock=Clock):
         self.cfg = cfg
         self.clock = clock
         self.now = clock.now
         cfg.home.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self.lock = FileLock(str(cfg.db) + ".lock", timeout=0, thread_local=False)
+        # Windows may still be releasing a terminated writer's file handles.
+        # Wait briefly for the OS lock, never remove or bypass a live lock.
+        self.lock = FileLock(
+            str(cfg.db) + ".lock", timeout=1 if os.name == "nt" else 0, thread_local=False
+        )
         self.lock.acquire()
         try:
             self.db = sqlite3.connect(cfg.db, isolation_level=None)
@@ -65,14 +82,7 @@ class Store:
 
         # These additive indexes are safe for existing v1 snapshots. A status
         # refresh should not walk every token event since the last scan.
-        self.q(
-            "CREATE INDEX IF NOT EXISTS selection_event ON events(id) "
-            "WHERE type='selection'"
-        )
-        self.q(
-            "CREATE INDEX IF NOT EXISTS reflection_run ON runs(task) "
-            "WHERE role='reflection' AND status='completed'"
-        )
+        install_event_indexes(self.db)
 
     def backup(self, path):
         if path.exists():

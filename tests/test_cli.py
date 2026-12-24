@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from nyx.cli import UsageError, check_benchmark
+from nyx.cli import UsageError, check_benchmark, validate_snapshot
 
 CLI = [sys.executable, "-m", "nyx.cli"]
 
@@ -116,6 +116,25 @@ def test_checked_snapshot_restore_and_rejection(home):
     assert result("doctor")["mode"] == "running"
     result("restore", "--snapshot", prior)
     assert result("doctor")["mode"] == "paused"
+
+
+def test_v1_restore_accepts_missing_optional_indexes_but_rejects_drift(home):
+    result("init")
+    snapshot = Path(result("backup")["snapshot"])
+    with closing(sqlite3.connect(snapshot)) as db:
+        db.executescript("DROP INDEX selection_event; DROP INDEX reflection_run;")
+        validate_snapshot(db)
+        db.execute("CREATE INDEX selection_event ON events(type)")
+        with pytest.raises(UsageError, match="compatible"):
+            validate_snapshot(db)
+        db.execute("DROP INDEX selection_event")
+    result("restore", "--snapshot", snapshot)
+    result("doctor")
+    with closing(sqlite3.connect(snapshot.parent / "state.sqlite")) as db:
+        assert db.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type='index' "
+            "AND name IN ('selection_event', 'reflection_run')"
+        ).fetchone() == (2,)
 
 
 def test_benchmark_requires_actual_completed_samples(home):

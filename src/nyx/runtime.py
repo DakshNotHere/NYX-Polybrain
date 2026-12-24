@@ -226,7 +226,13 @@ class Runtime(Views):
         wait = (1 if t["errors"] == 0 else 4) * random.uniform(0.9, 1.1) if retry else 0
         with self.s.tx():
             if not self.s.current(t):
-                self.s.release(t, "expired")
+                # Late results cannot commit. Park the owned investigation for
+                # explicit resume instead of burning its remaining attempts.
+                # release checks the lease token and revision before updating.
+                if t["intention"]:
+                    self.s.release(t, "stale generation", "blocked", failed=True)
+                else:
+                    self.s.release(t, "expired")
                 return
             answer_id = (
                 json.loads(t["payload"])["answer"] if t["kind"] == "chat" else None

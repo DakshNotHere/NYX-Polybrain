@@ -203,7 +203,10 @@ async def test_stale_generation_cannot_commit(cfg):
         key = enqueue(rt)
         rt.provider.generate = expire
         await rt.start()
-        assert (await terminal(rt, key))["status"] == "blocked"
+        blocked = await terminal(rt, key)
+        assert blocked["status"] == "blocked"
+        assert blocked["error"] == "stale generation"
+        assert blocked["attempts"] == 1
         assert rt.s.one("SELECT status FROM runs")["status"] == "stale"
         assert not rt.s.rows("SELECT id FROM findings WHERE kind='hypothesis'")
         no_success(rt)
