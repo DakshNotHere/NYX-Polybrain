@@ -164,9 +164,20 @@ async def test_length_repair(rt, recover):
     rt.provider.generate = limited
     await rt.start()
     result = await turn(rt, "Hi")
-    assert attempts == [384, 768]
-    assert result["status"] == ("final" if recover else "failed")
-    assert "partial" not in result["text"]
+    assert len(attempts) == 2 and 768 < attempts[0] < attempts[1] <= 3072
+    assert result["status"] == ("final" if recover else "interrupted")
+    if recover:
+        assert "partial" not in result["text"]
+    else:
+        assert result["text"] == "partial"
+
+        async def resume(model, messages, **kw):
+            assert messages[-2] == {"role": "assistant", "content": "partial"}
+            assert messages[-1]["content"] == "Continue"
+            return await original(model, messages, **kw)
+
+        rt.provider.generate = resume
+        assert (await turn(rt, "Continue"))["status"] == "final"
     assert rt.s.rows("select * from runs where error='output_limit'")
 
 

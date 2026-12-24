@@ -197,6 +197,21 @@ class Runtime(Views):
         self.trace_error = exc
         wait = (1 if t["errors"] == 0 else 4) * random.uniform(0.9, 1.1) if retry else 0
         with self.s.tx():
+            if not self.s.current(t):
+                self.s.release(t, "expired")
+                return
+            answer_id = (
+                json.loads(t["payload"])["answer"] if t["kind"] == "chat" else None
+            )
+            partial = ""
+            if answer_id and code == "output_limit" and not retry:
+                # Keep only text cleared for display by the streaming filter. Never
+                # recover a raw provider buffer or revive a withdrawn source.
+                row = self.s.get("turns", answer_id)
+                if row["status"] == "streaming" and all(
+                    self.mem.valid(ref) for ref in json.loads(row["refs"])
+                ):
+                    partial = row["text"].rstrip()
             self.s.release(
                 t,
                 code,
@@ -206,12 +221,17 @@ class Runtime(Views):
                 wait,
                 True,
             )
-            if not retry and t["kind"] == "chat":
+            if partial:
+                self.s.q(
+                    "update turns set status='interrupted',text=? where id=?",
+                    (partial, answer_id),
+                )
+            elif not retry and answer_id:
                 self.s.q(
                     "update turns set text=? where id=?",
                     (
                         f"I couldn't complete this reply ({code}).",
-                        json.loads(t["payload"])["answer"],
+                        answer_id,
                     ),
                 )
 
@@ -309,11 +329,19 @@ class Runtime(Views):
         text = turn["text"]
         key, session = params["answer"], params["session"]
         context = self._context
+        continuing = bool(
+            re.fullmatch(
+                r"(?:please )?(?:continue|go on|keep going|finish your answer)[.! ]*",
+                text.strip(),
+                re.IGNORECASE,
+            )
+        )
         history = s.rows(
-            """select role,text,refs,source from turns where session=? and rowid<(select rowid from turns where id=?)
-         and status='final' order by rowid desc limit 6""",
+            """select role,text,refs,source,status from turns where session=? and rowid<(select rowid from turns where id=?)
+         and (status='final' or (? and status='interrupted' and text!='')) order by rowid desc limit 6""",
             session,
             turn["id"],
+            continuing,
         )
         refs = [turn["source"]]
         hits = pack(
@@ -403,6 +431,8 @@ class Runtime(Views):
                     for h in hits
                     if h["kind"] in ("preference", "correction", "verified")
                 ]
+            if continuing:
+                hits = []
             if greeting:
                 hits, history = [], []
             system = (
@@ -423,16 +453,22 @@ class Runtime(Views):
                 system += (
                     "\nPrioritize the essential points and finish within 200 words.\n"
                 )
+            if continuing and history and history[0]["status"] == "interrupted":
+                system += "\nThe preceding answer was cut off. Resume from its last sentence without repeating the opening.\n"
             msgs = [
                 {"role": "system", "content": system + encode(evidence(hits))},
                 {"role": "user", "content": text},
             ]
-            maximum = 384
-            if limited:
-                maximum = min(768, max(384, context - estimate(msgs)))
-            while hits and estimate(msgs) + maximum > context:
+            while hits and estimate(msgs) + 384 > context:
                 hits.pop()
                 msgs[0]["content"] = system + encode(evidence(hits))
+            # Reserve a floor for the reply and leave room for recent messages.
+            # A token ceiling does not force the model to produce a long reply.
+            available = context - estimate(msgs)
+            maximum = max(
+                384,
+                min(3072 if limited else 1536, available * (3 if limited else 2) // 4),
+            )
             refs.extend(h["id"] for h in hits)
             for past in history:
                 links = json.loads(past["refs"]) + (
@@ -440,7 +476,17 @@ class Runtime(Views):
                 )
                 if not all(self.mem.valid(ref) for ref in links):
                     break
-                entry = {"role": past["role"], "content": past["text"]}
+                content = past["text"]
+                if past["status"] == "interrupted":
+                    if past is not history[0]:
+                        break
+                    room = context - maximum - estimate(msgs) - 16
+                    if room < 1:
+                        break
+                    content = content.encode("utf8")[-room:].decode(
+                        "utf8", errors="ignore"
+                    )
+                entry = {"role": past["role"], "content": content}
                 if estimate(msgs + [entry]) + maximum > context:
                     break
                 msgs.insert(1, entry)

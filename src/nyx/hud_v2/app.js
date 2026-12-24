@@ -696,7 +696,10 @@ function renderTurn(record) {
   const article = el("article", undefined, isUser ? "turn user" : "turn");
   article.append(el("strong", isUser ? "You" : "NYX", "label"), el("p", record.text));
   if (record.status && !["final", "complete", "completed"].includes(record.status)) {
-    article.append(el("small", record.status));
+    const status = !isUser && record.status === "interrupted" && record.text
+      ? "Reply cut short. Send “continue” to pick up here."
+      : record.status;
+    article.append(el("small", status));
   }
   const refs = renderRefs(record);
   if (refs.childElementCount) article.append(refs);
