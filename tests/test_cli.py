@@ -301,6 +301,40 @@ def until(read):
     pytest.fail("Expected committed response did not appear")
 
 
+def test_hud_restart_rotates_auth_and_reopens_profile(home):
+    config = Path(result("init")["configuration"])
+    with service(home) as client:
+        control(client, "pause")
+        client.post(
+            "/v1/turns", json={"session": "kept", "request_id": "kept", "text": "Hello"}
+        ).raise_for_status()
+        config.write_text("background = false\n", encoding="utf8")
+        before = client.headers["Authorization"]
+        ticket = (
+            client.post("/v1/restart", json={"request_id": "restart"})
+            .raise_for_status()
+            .json()
+        )
+
+        def reconnect():
+            try:
+                response = client.post("/v1/pair", json=ticket, timeout=2)
+                return response.json() if response.status_code == 200 else None
+            except httpx.TransportError:
+                return None
+
+        creds = until(reconnect)
+        assert client.get("/v1/status").status_code == 401
+        assert client.post("/v1/pair", json=ticket).status_code == 403
+        client.headers.update(
+            {"Authorization": "Bearer " + creds["token"], "X-Nyx-CSRF": creds["csrf"]}
+        )
+        assert client.headers["Authorization"] != before
+        state = client.get("/v1/status").raise_for_status().json()
+        assert state["mode"] == "paused" and state["background"] is False
+        assert client.get("/v1/sessions").json()["items"][0]["session"] == "kept"
+
+
 def test_headless_chat_and_restart_over_http(home):
     config = Path(result("init")["configuration"])
     root = home.parent / "evidence"

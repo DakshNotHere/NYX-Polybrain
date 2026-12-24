@@ -53,6 +53,13 @@ class Views:
 
     def inspect(self, path, data):
         s = self.s
+        if path == "/sessions":
+            return {
+                "items": s.rows(
+                    """select session, count(*) as messages, id as last_turn, max(rowid) as newest
+                from turns group by session order by newest desc"""
+                )
+            }
         if path == "/personalities" or path.startswith("/personalities/"):
             return personality.inspect(
                 s, path.removeprefix("/personalities").strip("/")
@@ -159,6 +166,8 @@ class Views:
             raise RuntimeError("stopped")
         if path == "/personalities":
             return personality.manage(s, data)
+        if path == "/sessions/purge":
+            return self.purge_chat(data["session"], data["last_turn"])
         if path == "/turns":
             session = data.get("session", "main")
             key, answer = uid(), uid()
@@ -274,6 +283,38 @@ class Views:
                 self.invalidate(affected)
             return result
         raise LookupError("unknown operation")
+
+    def purge_chat(self, session, last_turn):
+        """Called inside change's transaction. Reject a stale confirmation."""
+        s = self.s
+        rows = s.rows(
+            "select id,source from turns where session=? order by rowid", session
+        )
+        if not rows or rows[-1]["id"] != last_turn:
+            raise RuntimeError("chat changed")
+        affected = set()
+        for row in rows:
+            ref = row["source"]
+            if (
+                ref
+                and ref not in affected
+                and s.q(
+                    "select 1 from mem_records where id=? and state!='forgotten'",
+                    (ref,),
+                ).fetchone()
+            ):
+                affected.update(self.mem.forget(ref))
+        if affected:
+            self.invalidate(affected)
+        s.q(
+            """update tasks set status='cancelled',token=null,expires=null
+            where status in ('queued','retry-wait','running','paused','blocked')
+            and json_extract(payload,'$.turn') in (select id from turns where session=?)""",
+            (session,),
+        )
+        s.q("delete from turns where session=?", (session,))
+        s.q("delete from sessions where id=?", (session,))
+        return {"removed": len(rows)}
 
     def invalidate(self, affected):
         s = self.s

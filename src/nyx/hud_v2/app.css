@@ -563,6 +563,12 @@ p, dd, pre, small, code, summary { overflow-wrap: anywhere; }
 }
 
 /* Conversation */
+.chat-actions { display:flex; gap:6px; padding:10px 14px 0; flex-wrap:wrap; }
+.chat-actions .btn { padding:5px 10px; font-size:12px; }
+#purge-chat { margin-left:auto; }
+#session { max-width:42%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.session-list { display:grid; gap:6px; max-height:55vh; overflow:auto; }
+.session-list .btn { justify-content:space-between; overflow-wrap:anywhere; white-space:normal; }
 #transcript {
   display: flex;
   flex-direction: column;

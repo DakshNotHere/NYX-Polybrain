@@ -103,6 +103,36 @@ async def test_invented_quantities_cannot_be_published(rt, monkeypatch):
     assert not rt.s.rows("select id from findings where kind='proposal'")
 
 
+async def test_purge_scoped_stale_and_queued(rt):
+    async def send(session, text):
+        return await rt.request(
+            "POST", "/turns", {"request_id": uid(), "session": session, "text": text}
+        )
+
+    first = await send("remove", "Violet damselfly")
+    kept = await send("keep", "Copper kestrel")
+    ref = rt.s.get("turns", first["id"])["source"]
+    active = rt.s.profile()
+    data = {"session": "remove", "last_turn": first["answer"], "request_id": uid()}
+    extra = await send("remove", "Jade frog")
+    with pytest.raises(RuntimeError):
+        await rt.request("POST", "/sessions/purge", data)
+    assert rt.mem.valid(ref)
+    data["last_turn"] = extra["answer"]
+    for _ in range(2):
+        assert await rt.request("POST", "/sessions/purge", data) == {"removed": 4}
+    assert not rt.mem.valid(ref)
+    assert not rt.mem.recall("damselfly", 10)
+    assert not rt.inspect("/turns", {"session": "remove"})["items"]
+    assert rt.s.profile() == active
+    assert [r["session"] for r in rt.inspect("/sessions", {})["items"]] == ["keep"]
+    await rt.start()
+    async with asyncio.timeout(3):
+        while rt.s.get("turns", kept["answer"])["status"] != "final":
+            await asyncio.sleep(0.01)
+    assert rt.mem.valid(rt.s.get("turns", kept["id"])["source"])
+
+
 async def test_profile_rollback_and_turn_idempotence(rt):
     original = rt.inspect("/profiles", {})["items"][0]
     candidate = {**original["profile"], "core": "Speak in short sentences."}

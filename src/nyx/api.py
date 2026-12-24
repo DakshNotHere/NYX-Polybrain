@@ -85,6 +85,11 @@ class Control(Mutation):
     action: Literal["pause", "resume", "stop"]
 
 
+class Purge(Mutation):
+    session: Identifier
+    last_turn: Identifier
+
+
 class Intention(Mutation):
     revision: int = Field(ge=0)
     action: Literal["pause", "resume", "cancel", "reprioritize"]
@@ -259,6 +264,8 @@ def create_app(
         if not _same_origin(request):
             return _error(request, 403, "invalid_origin")
         path = request.url.path
+        if closing.is_set():
+            return _error(request, 503, "restarting")
         mutation = request.method not in {"GET", "HEAD"}
         desktop_auth_route = desktop_secret is not None and path in (
             "/v1/desktop/handoff",
@@ -328,7 +335,9 @@ def create_app(
             result = await runtime.request(
                 request.method, request.url.path.removeprefix("/v1"), data
             )
-            if isinstance(payload, Control) and payload.action == "stop":
+            if request.url.path == "/v1/restart" or (
+                isinstance(payload, Control) and payload.action == "stop"
+            ):
                 closing.set()
             return result
         except PermissionError:
@@ -464,6 +473,18 @@ def create_app(
 
     @app.post("/v1/turns", status_code=202)
     async def converse(request: Request, data: Turn) -> Any:
+        return await call(request, data)
+
+    @app.get("/v1/sessions")
+    async def sessions(request: Request) -> Any:
+        return await call(request)
+
+    @app.post("/v1/sessions/purge")
+    async def purge(request: Request, data: Purge) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/restart", status_code=202)
+    async def restart(request: Request, data: Mutation) -> Any:
         return await call(request, data)
 
     @app.post("/v1/controls", status_code=202)

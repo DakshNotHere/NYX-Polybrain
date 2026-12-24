@@ -12,6 +12,12 @@ Live mode needs the model installation and benchmark below. On Windows, the laun
 
 **Start with the demo profile.** It exercises the real scheduler, storage, file tools, recovery and HUD with simulated model replies. Live results and owner assessments have separate acceptance criteria in the [implementation plan](docs/NYX_IMPLEMENTATION_PLAN.md). See the [foundation specification](docs/NYX_POLYBRAIN_FOUNDATION.md) and [development log](docs/progress.md).
 
+## Chats and restart
+
+Choose **New chat** for a fresh transcript. **History** lists chats with saved messages. NYX still shares memory and personality across chats. **Purge chat** asks for confirmation before deleting that conversation and forgetting its recall records. Replies and investigations that depend on those records can be withdrawn. Personality development, external files and backups are preserved.
+
+Choose **⋮ → Restart NYX** to restart the scheduler, provider connection and API, reread settings and reload the HUD. The tray launcher and Ollama stay open. Other tabs need to reconnect. After installing Python code updates, exit through the tray and relaunch NYX.exe to load the new code.
+
 ## Personalities
 
 Open **Personality** beside the tone selector in the desktop HUD. Inspect an instance or create one from NYX, Examiner or Explorer. Choose **Activate** to use it. Save each trait before switching to another. The [matrix guide and technical report](docs/reports/personality.md) cover development, snapshots, JSON recovery and live observations.

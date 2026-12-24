@@ -4,6 +4,7 @@ import asyncio
 import json
 import random
 import re
+import secrets
 from contextlib import suppress
 from datetime import datetime
 
@@ -84,6 +85,7 @@ class Runtime(Views):
             self.relay = Relay(self)
             self.wake = asyncio.Event()
             self.stop = asyncio.Event()
+            self.restart_code: str | None = None
             self.closing = False
             self.loop_task: asyncio.Task | None = None
             self.current_task: asyncio.Task | None = None
@@ -127,6 +129,13 @@ class Runtime(Views):
     async def request(self, method, path, data):
         if method == "GET":
             return self.inspect(path, data)
+        if method == "POST" and path == "/restart":
+            if self.stop.is_set():
+                raise RuntimeError("shutdown in progress")
+            # Single-use handoff. Never write this credential to the event log.
+            self.restart_code = secrets.token_urlsafe(32)
+            self.stop.set()
+            return {"code": self.restart_code}
         start = self.clock.elapsed()
         if path.endswith("/ack"):
             self.fault("ack")

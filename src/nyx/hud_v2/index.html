@@ -107,6 +107,7 @@
     <div id="menu-pop" class="glass-card popover" hidden role="menu" aria-label="NYX menu">
       <div class="menu-section">
         <p class="eyebrow">Interface</p>
+        <button id="restart" class="menu-item" type="button" role="menuitem">Restart NYX</button>
         <button id="menu-native-brain" class="menu-item" type="button" role="menuitem">Show native brain controls</button>
         <a class="menu-item" href="/classic" role="menuitem">Switch to classic HUD</a>
       </div>
@@ -142,6 +143,11 @@
           <small id="chat-model" class="mono muted-clip">Checking model…</small>
         </div>
         <button id="session" class="chip chip-btn" type="button" title="Switch or create session">main</button>
+      </div>
+      <div class="chat-actions">
+        <button id="new-chat" class="btn ghost" type="button">+ New chat</button>
+        <button id="chat-history" class="btn ghost" type="button">History</button>
+        <button id="purge-chat" class="btn ghost danger" type="button">Purge chat</button>
       </div>
 
       <div id="transcript" class="scroll-area">

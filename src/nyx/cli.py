@@ -129,7 +129,6 @@ async def serve(rt, port):
     if desktop_code:
         await ensure_desktop_provider(rt.cfg)
     code = desktop_code or secrets.token_urlsafe(32)
-    app = create_app(rt, code, desktop_code=desktop_code)
     # Reserve the endpoint before printing any pairing secret. Port zero lets
     # the OS allocate a free port without a probe-and-rebind race.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -142,13 +141,26 @@ async def serve(rt, port):
                 "Cannot bind the HUD. Try --port 0 for a free port."
             ) from exc
         port = listener.getsockname()[1]
+        # Keep the loopback listener bound. Re-registering a duplicated socket
+        # with Windows IOCP fails, and releasing the port risks another owner.
+        app = create_app(rt, code, desktop_code=desktop_code)
+
+        async def dispatch(scope, receive, send):
+            await app(scope, receive, send)
+
         server = uvicorn.Server(
             uvicorn.Config(
-                app, host="127.0.0.1", port=port, proxy_headers=False, access_log=False
+                dispatch,
+                host="127.0.0.1",
+                port=port,
+                proxy_headers=False,
+                access_log=False,
+                lifespan="off",
             )
         )
 
         async def watcher():
+            nonlocal app, rt
             while not server.started:
                 await asyncio.sleep(0.01)
             if desktop_code:
@@ -161,9 +173,22 @@ async def serve(rt, port):
                     f"Open http://127.0.0.1:{port}/\nSingle-use pairing code {code}",
                     flush=True,
                 )
-            await rt.stop.wait()
-            server.should_exit = True
+            try:
+                while True:
+                    await rt.stop.wait()
+                    handoff = rt.restart_code
+                    if handoff is None:
+                        return
+                    # The previous app refuses requests while the new one starts.
+                    await rt.close()
+                    rt = Runtime(Settings.read(rt.cfg.profile))
+                    await rt.start()
+                    app = create_app(rt, handoff, desktop_code=desktop_code)
+            finally:
+                server.should_exit = True
 
+        # Own the runtime lifecycle here so it can restart independently of HTTP.
+        await rt.start()
         task = asyncio.create_task(watcher())
         try:
             await server.serve(sockets=[listener])
@@ -173,8 +198,11 @@ async def serve(rt, port):
                 )
         finally:
             task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+            try:
+                with suppress(asyncio.CancelledError):
+                    await task
+            finally:
+                await rt.close()
 
 
 async def doctor(rt):
