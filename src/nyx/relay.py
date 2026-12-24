@@ -10,6 +10,7 @@ from .cognition import (
     Review,
     cited,
     goal_key,
+    grounded_comparison,
     pack,
     prompt,
     words,
@@ -428,11 +429,7 @@ class Relay:
             },
         )
         # A revision often shares only its heading with the matching version.
-        if (
-            rows
-            and len(rows) < min(self.cfg.research_hits, 8)
-            and g["tools"] + 4 < self.cfg.max_tools
-        ):
+        if rows and len(rows) == 1 and g["tools"] + 4 < self.cfg.max_tools:
             headings = " ".join(r["text"].splitlines()[0][:100] for r in rows[:3])
             related = self.tool(
                 t,
@@ -494,9 +491,16 @@ class Relay:
         if kind == "research":
             records = self.research(t, g, state)
             refs = state["sources"]
+            headings = [
+                r["text"].splitlines()[0].strip().casefold()
+                for r in records
+                if r["kind"] == "file"
+            ]
+            # Even a lightweight route must review competing versions.
+            needs_review = self.cfg.reviewed or len(set(headings)) < len(headings)
             following = (
                 "planning"
-                if self.cfg.baseline or state["unchanged"] >= 2
+                if self.cfg.baseline or not needs_review or state["unchanged"] >= 2
                 else "reasoning"
             )
             self.rt.fault("observation")
@@ -581,6 +585,7 @@ class Relay:
                         )
             elif kind == "planning":
                 known = {r["id"]: r for r in records}
+                comparison, refs = grounded_comparison(result, records, shared)
                 confidence = result.confidence
                 if (
                     state.get("review", {}).get("disposition") == "conflicting"
@@ -612,16 +617,19 @@ class Relay:
                     raise ValueError("comparison includes ungrounded quantities")
                 lines = [
                     "## " + confidence.title() + " proposal",
-                    result.comparison,
-                    result.caution,
+                    comparison,
                 ]
                 if confidence == "provisional":
+                    if not groups:
+                        lines.append(
+                            "Project evidence is missing. Request the original and current dated examples for comparison."
+                        )
                     lines.append(
                         "Historical cause remains unverified. Check dated originals before attributing it."
                     )
                 if confidence == "conflicting":
                     lines.append(
-                        "Resolve conflicting accounts against dated originals before choosing an explanation."
+                        "Check which account matches the dated original and replay the same input against each version before choosing an explanation."
                     )
                 lines += [f"- {x}" for x in result.recommendations] + [
                     "Check — " + result.check,
@@ -640,7 +648,7 @@ class Relay:
                 state["body"] = "\n\n".join(lines)
                 if not safe_text(state["body"]):
                     raise PermissionError
-                self.finding(key, "proposal", result.comparison, refs, confidence)
+                self.finding(key, "proposal", comparison, refs, confidence)
                 following = "publish"
             else:
                 state["receipt"] = receipt

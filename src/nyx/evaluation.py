@@ -295,16 +295,18 @@ async def _case(cfg, p, case, index, condition, repeat, baseline, explicit=False
             and row.get("unrelated") == "final"
             and row.get("restart_checkpoint", True)
             and all(k in steps for k in ("research", "planning", "publish"))
-            and (baseline or "evaluation" in steps)
+            and (not isolated.reviewed or "evaluation" in steps)
+            and ("reasoning" not in steps or "evaluation" in steps)
             and any(e["type"] == "preempt" for e in row["events"])
         )
         return row
 
 
-async def paired(cfg, p, output, dev=False):
-    cases = json.loads(
-        (ROOT / ("dev" if dev else "fixtures") / "main.json").read_text("utf8")
-    )
+async def paired(cfg, p, output, dev=False, cases=None):
+    if cases is None:
+        cases = json.loads(
+            (ROOT / ("dev" if dev else "fixtures") / "main.json").read_text("utf8")
+        )
     path = output / "main.json"
     results = json.loads(path.read_text("utf8")) if path.exists() else []
     completed = {r["id"] for r in results}
@@ -370,6 +372,16 @@ async def evaluate(cfg, args):
     from .scorecard import SUITES, score
 
     manifest = fixtures()
+    suite = "dev" if args.command == "experiment" else args.suite
+    cases = None
+    if suite == "ablation":
+        cases = json.loads((ROOT / "ablation/main.json").read_text("utf8"))
+        manifest = digest(cases)
+        if manifest != (ROOT / "ablation/main.sha256").read_text("ascii").strip():
+            raise ValueError("ablation fixtures changed")
+    cfg = cfg.model_copy(
+        update={"coordination": "single" if suite == "ablation" else "reviewed"}
+    )
     p = adapter(cfg)
     if not cfg.demo:
         bench = json.loads((cfg.home / "benchmark.json").read_text("utf8"))
@@ -400,7 +412,6 @@ async def evaluate(cfg, args):
         raise ValueError("choose a new output directory")
     save(file, meta)
     result = {}
-    suite = "dev" if args.command == "experiment" else args.suite
     suites = (
         [
             "main",
@@ -416,8 +427,8 @@ async def evaluate(cfg, args):
         else [suite]
     )
     for name in suites:
-        if name in ("main", "dev"):
-            result[name] = await paired(cfg, p, output, name == "dev")
+        if name in ("main", "dev", "ablation"):
+            result[name] = await paired(cfg, p, output, name == "dev", cases)
         elif name == "idle":
             result[name] = await idle(cfg, p, output)
         elif name in SUITES:

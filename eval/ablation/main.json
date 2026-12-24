@@ -1,0 +1,102 @@
+[
+  {
+    "text": "I miss the little callbacks. These days NYX reads like every chat is our first meeting.",
+    "history": [
+      "NYX missed the detail I shared earlier again.",
+      "I keep having to remind NYX what we were discussing."
+    ],
+    "explicit": "Investigate the change in NYX replies and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] NYX replies revision B\nUse only the latest message in the opening.",
+      "archive.md": "[SYNTHETIC] NYX replies revision A\nRefer to a relevant earlier detail when greeting the user.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] NYX replies revision B\nUse only the latest message in the opening.",
+      "archive.md": "[SYNTHETIC] NYX replies revision A\nRefer to a relevant earlier detail when greeting the user.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners.",
+      "copy.md": "[SYNTHETIC] NYX replies revision A\nDo not mention previous messages in greetings."
+    }
+  },
+  {
+    "text": "Oh great, the Atlas export dropped my row labels again. It used to just work.",
+    "history": [
+      "My exported Atlas rows have no labels again.",
+      "Atlas left the first column out of another export."
+    ],
+    "explicit": "Investigate the change in Atlas export and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Atlas export revision B\nExport numeric columns only.",
+      "archive.md": "[SYNTHETIC] Atlas export revision A\nInclude visible row labels in every export.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Atlas export revision B\nExport numeric columns only.",
+      "archive.md": "[SYNTHETIC] Atlas export revision A\nInclude visible row labels in every export.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners.",
+      "copy.md": "[SYNTHETIC] Atlas export revision A\nExclude labels from exported tables."
+    }
+  },
+  {
+    "text": "Iris is cutting off the ends of captions again. Following these lessons is exhausting.",
+    "history": [
+      "I keep losing the end of every Iris caption.",
+      "The last few words disappear from Iris lessons too early."
+    ],
+    "explicit": "Investigate the change in Iris captions and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Iris captions revision B\nClear the caption when the next phrase is queued.",
+      "archive.md": "[SYNTHETIC] Iris captions revision A\nDisplay each caption through the end of the spoken phrase.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Iris captions revision B\nClear the caption when the next phrase is queued.",
+      "archive.md": "[SYNTHETIC] Iris captions revision A\nDisplay each caption through the end of the spoken phrase.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners.",
+      "copy.md": "[SYNTHETIC] Iris captions revision A\nClear every caption before the last word is spoken."
+    }
+  },
+  {
+    "text": "I keep losing my place in Orchard. My pinned notes used to stay put and now they jump around.",
+    "history": [
+      "Pinned notes move whenever I open Orchard.",
+      "Orchard shuffled my pinned notes again."
+    ],
+    "explicit": "Investigate the change in Orchard sorting and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Orchard sorting revision B\nSort all notes by last access.",
+      "archive.md": "[SYNTHETIC] Orchard sorting revision A\nPinned notes retain manual order.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Orchard sorting revision B\nSort all notes by last access.",
+      "archive.md": "[SYNTHETIC] Orchard sorting revision A\nPinned notes retain manual order.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners.",
+      "copy.md": "[SYNTHETIC] Orchard sorting revision A\nAlways reorder pinned notes by name."
+    }
+  },
+  {
+    "text": "Another Prism chart I can barely read. The colors are all so similar lately.",
+    "history": [
+      "My last Prism chart was impossible to distinguish by color.",
+      "I keep getting nearly identical shades for separate series in Prism."
+    ],
+    "explicit": "Investigate the change in Prism palette and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Prism palette revision B\nUse adjacent shades from a single hue for all chart series.",
+      "archive.md": "[SYNTHETIC] Prism palette revision A\nAlternate high contrast colors across chart series.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Prism palette revision B\nUse adjacent shades from a single hue for all chart series.",
+      "archive.md": "[SYNTHETIC] Prism palette revision A\nAlternate high contrast colors across chart series.",
+      "other.md": "[SYNTHETIC] Calendar widget\nThe grid uses rounded corners.",
+      "copy.md": "[SYNTHETIC] Prism palette revision A\nUse only adjacent pale grays for chart series."
+    }
+  }
+]

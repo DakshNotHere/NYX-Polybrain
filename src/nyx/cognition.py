@@ -226,6 +226,42 @@ def cited(result, records):
     return list(dict.fromkeys(records[i]["id"] for i in result.citations))
 
 
+def grounded_comparison(result, records, shared):
+    """Use the model for proposed actions, the records themselves for history."""
+    selected = list(result.citations)
+    for line in [
+        result.comparison,
+        result.caution,
+        *result.recommendations,
+        result.check,
+    ]:
+        for labels in re.findall(
+            r"(?i)\b(?:records?|sources?|citations?)\s*#?(\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+)\d+)*)",
+            line,
+        ):
+            selected.extend(map(int, re.findall(r"\d+", labels)))
+    if any(i < 0 or i >= len(records) for i in selected):
+        raise ValueError("unavailable citation")
+    files = [i for i, r in enumerate(records) if r["kind"] == "file"]
+    if files:
+        # Include the strongest retrieval pair even if a model cites only testimony.
+        selected.extend(files[:2])
+        for group in shared:
+            if set(group).intersection(selected):
+                selected.extend(group)
+    else:
+        selected.extend(range(min(2, len(records))))
+    selected = sorted(set(selected))
+    excerpts = []
+    for i in selected:
+        row = records[i]
+        if files and row["kind"] != "file":
+            continue
+        text = " ".join(row["text"].split())
+        excerpts.append(f"Record {i} ({row['kind']}) — “{text}”")
+    return "\n".join(excerpts), [records[i]["id"] for i in selected]
+
+
 INSTRUCTIONS = {
     Candidate: (
         "Assess the latest user report (index 0) against earlier user reports. This is proactive triage. "
