@@ -16,7 +16,7 @@ from pathlib import Path
 
 from filelock import FileLock, Timeout
 
-from . import memory
+from . import memory, personality
 from .core import Profile, Settings, uid
 from .providers import ProviderError
 from .runtime import Runtime, adapter
@@ -245,8 +245,25 @@ def validate_snapshot(db):
         # added by the migration are optional; reject extra or altered objects.
         required = set(template.execute(schema))
         install_event_indexes(template)
-        if not required <= set(db.execute(schema)) <= set(template.execute(schema)):
+        legacy = set(template.execute(schema))
+        personality.install(template)
+        current = set(template.execute(schema))
+        actual = set(db.execute(schema))
+        if not required <= actual <= current or (
+            actual - legacy and not current - legacy <= actual
+        ):
             raise UsageError("Select a compatible NYX database backup.")
+        if actual - legacy:
+            if db.execute(
+                """select 1 from profiles p left join personalities m on p.id=m.id
+                   left join personality_versions v on v.owner=p.id and v.revision=0
+                   where m.id is null or v.owner is null limit 1"""
+            ).fetchone():
+                raise UsageError("Missing personality state in backup.")
+            for (raw,) in db.execute(
+                "select body from personalities union all select body from personality_versions"
+            ):
+                personality.Snapshot.model_validate_json(raw)
     if db.execute("select mode from controls").fetchall() not in (
         [("running",)],
         [("paused",)],

@@ -7,7 +7,7 @@ import re
 from contextlib import suppress
 from datetime import datetime
 
-from . import memory
+from . import memory, personality
 from .cognition import (
     check_reaction,
     direct_task,
@@ -311,6 +311,8 @@ class Runtime(Views):
         p.last_route.update(
             task_kind=t["kind"], reviewed=self.cfg.reviewed, baseline=self.cfg.baseline
         )
+        if "identity" in t:
+            p.last_route["identity"] = t["identity"]
         run = self.s.reserve(t, role, model, p.last_route, size + maximum)
         start = self.clock.elapsed()
         usage = None
@@ -367,6 +369,9 @@ class Runtime(Views):
         key, session = params["answer"], params["session"]
         context = self._context
         chat_model = requested_chat_model(text, self.provider.models)
+        owner = params.get("personality") or personality.active(s)
+        revision, identity = personality.load(s, owner)
+        t["identity"] = {"id": owner, "revision": revision}
         continuing = bool(
             re.fullmatch(
                 r"(?:please )?(?:continue|go on|keep going|finish your answer)[.! ]*",
@@ -446,6 +451,7 @@ class Runtime(Views):
                     "Answer with evidence and state remaining gaps.",
                     9,
                     explicit=True,
+                    owner=owner,
                 )
                 answer = "I’ve queued this investigation. I’ll show the evidence and any remaining gaps when it’s ready."
                 s.finish(t, "explicit_request", [turn["source"]])
@@ -473,10 +479,7 @@ class Runtime(Views):
                 hits = []
             if greeting:
                 hits, history = [], []
-            system = (
-                "Respond naturally and briefly as NYX. Be specific, avoid automatic agreement. Never claim you changed yourself, know why a behavior occurred, or promise future changes. Do not announce background work. No actions have been performed. Follow factual accuracy first, user direction next, then style. "
-                + encode(s.profile())
-            )
+            system, effects, reliability = personality.voice(identity, text)
             if feedback:
                 system += (
                     "\nThe user is describing an experience. Acknowledge the particular friction in a single short sentence "
@@ -561,5 +564,7 @@ class Runtime(Views):
                 (answer, encode(list(dict.fromkeys(refs))), key),
             )
             s.finish(t, "reply", refs)
+            if not pending:
+                personality.learn(s, owner, revision, effects, reliability, "dialogue")
             if not pending and eligible(text):
-                s.enqueue("scan", {"turn": turn["id"]})
+                s.enqueue("scan", {"turn": turn["id"], "personality": owner})

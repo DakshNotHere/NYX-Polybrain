@@ -888,6 +888,50 @@ p, dd, pre, small, code, summary { overflow-wrap: anywhere; }
 }
 
 /* ---------- Safe Modal Dialog ---------- */
+#matrix {
+  width: min(740px, 96vw);
+  max-height: 90dvh;
+  padding: 22px;
+  border: 1px solid var(--line-hot);
+  background: #100c10;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  overflow: auto;
+}
+#matrix::backdrop { background: #040207c9; }
+#matrix p, #matrix label, #matrix ol { font-size: 13px; color: var(--ink-soft); }
+#matrix input:not([type=checkbox]), #matrix select, #matrix textarea {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #211920;
+  padding: 8px;
+  margin-top: 4px;
+}
+#matrix .mx-toolbar, .mx-poles {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+#matrix .mx-toolbar > select, #matrix .mx-toolbar > label { flex: 1 1 140px; margin: 0; }
+#matrix details, #mx-editor { border-top: 1px solid var(--line); padding: 12px 0; }
+#matrix summary { cursor: pointer; }
+#mx-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin:16px 0; }
+@media(max-width:600px) { #mx-fields { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.composer-row { flex-wrap: wrap; }
+#matrix #mx-status { color: var(--ok); }
+.mx-poles { font-size: 13px; color: var(--ink-soft); }
+.mx-meter { height: 5px; position: relative; background: linear-gradient(90deg,#7e6cf6,#413644,var(--accent)); }
+.mx-meter i { position: absolute; width:12px; height:12px; background:white; border-radius:50%; transform:translate(-50%,-30%); }
+#mx-history { max-height: 230px; overflow:auto; padding-left: 24px; line-height: 1.9; }
+#matrix-open { flex-shrink: 0; }
 dialog.modal-card {
   width: min(520px, calc(100vw - 28px));
   padding: 20px 22px;

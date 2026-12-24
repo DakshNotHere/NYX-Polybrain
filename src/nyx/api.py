@@ -110,6 +110,31 @@ class Profile(Mutation):
     profile: Identity
 
 
+class Personality(Mutation):
+    action: Literal[
+        "create",
+        "duplicate",
+        "activate",
+        "edit",
+        "snapshot",
+        "restore",
+        "baseline",
+        "recover",
+        "import",
+    ]
+    id: Identifier | None = None
+    revision: int | None = Field(default=None, ge=0)
+    version: int | None = Field(default=None, ge=0)
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    preset: str | None = None
+    mode: Literal["auto", "manual", "off"] | None = None
+    core: str | None = Field(default=None, min_length=1, max_length=2000)
+    trait: str | None = None
+    config: dict[str, Any] | None = None
+    value: dict[str, Any] | None = None
+    document: dict[str, Any] | None = None
+
+
 class Page(BaseModel):
     model_config = ConfigDict(extra="forbid")
     offset: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -194,7 +219,9 @@ def create_app(
     """Bind on loopback in a single worker. Credentials die with this instance."""
     if not pairing_code.strip():
         raise ValueError("A one-time pairing code is required")
-    desktop_secret = desktop_code.strip() if desktop_code and desktop_code.strip() else None
+    desktop_secret = (
+        desktop_code.strip() if desktop_code and desktop_code.strip() else None
+    )
     tickets: dict[str, float] = {}
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     closing = asyncio.Event()
@@ -216,10 +243,17 @@ def create_app(
     )
 
     def _is_public_static(path: str) -> bool:
-        return (
-            path in ("/", "/classic", "/app.js", "/app.css", "/hud", "/hud/", "/brain", "/brain/", "/healthz")
-            or path.startswith(("/hud/", "/brain/"))
-        )
+        return path in (
+            "/",
+            "/classic",
+            "/app.js",
+            "/app.css",
+            "/hud",
+            "/hud/",
+            "/brain",
+            "/brain/",
+            "/healthz",
+        ) or path.startswith(("/hud/", "/brain/"))
 
     def guard(request: Request) -> JSONResponse | None:
         if not _same_origin(request):
@@ -230,7 +264,11 @@ def create_app(
             "/v1/desktop/handoff",
             "/v1/desktop/redeem",
         )
-        if not _is_public_static(path) and path != "/v1/pair" and not desktop_auth_route:
+        if (
+            not _is_public_static(path)
+            and path != "/v1/pair"
+            and not desktop_auth_route
+        ):
             auth = request.headers.getlist("authorization")
             if pairing_code or len(auth) != 1 or not _equal(auth[0], f"Bearer {token}"):
                 return _error(request, 401, "pair_required")
@@ -316,7 +354,9 @@ def create_app(
     async def css() -> FileResponse:
         return FileResponse(HUD / "app.css", media_type="text/css")
 
-    def _serve_safe(base: Path, rel: str, *, blocked_top: set[str] | None = None) -> FileResponse:
+    def _serve_safe(
+        base: Path, rel: str, *, blocked_top: set[str] | None = None
+    ) -> FileResponse:
         if not base.is_dir():
             raise HTTPException(status_code=404)
         parts = Path(rel).parts
@@ -335,7 +375,11 @@ def create_app(
 
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
-        return {"service": "nyx", "version": "1.0", "desktop": desktop_secret is not None}
+        return {
+            "service": "nyx",
+            "version": "1.0",
+            "desktop": desktop_secret is not None,
+        }
 
     @app.get("/")
     @app.get("/hud")
@@ -350,7 +394,9 @@ def create_app(
     @app.get("/brain")
     @app.get("/brain/")
     async def brain_home() -> FileResponse:
-        return _serve_safe(BRAIN_DIR, "index.html", blocked_top={"screenshots", "readme.md"})
+        return _serve_safe(
+            BRAIN_DIR, "index.html", blocked_top={"screenshots", "readme.md"}
+        )
 
     @app.get("/brain/{asset:path}")
     async def brain_asset(asset: str) -> FileResponse:
@@ -440,6 +486,18 @@ def create_app(
 
     @app.post("/v1/memories/{key}/correct")
     async def correct(request: Request, key: Identifier, data: Correction) -> Any:
+        return await call(request, data)
+
+    @app.get("/v1/personalities")
+    async def personalities(request: Request) -> Any:
+        return await call(request)
+
+    @app.get("/v1/personalities/{key}")
+    async def personality_by_id(request: Request, key: Identifier) -> Any:
+        return await call(request)
+
+    @app.post("/v1/personalities")
+    async def manage_personality(request: Request, data: Personality) -> Any:
         return await call(request, data)
 
     @app.post("/v1/profiles")

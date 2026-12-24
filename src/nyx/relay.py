@@ -3,6 +3,7 @@
 import json
 import re
 
+from . import personality
 from .cognition import (
     Candidate,
     Experiment,
@@ -41,6 +42,7 @@ class Relay:
         *,
         revision_of=None,
         evidence=(),
+        owner=None,
     ):
         from datetime import datetime
 
@@ -105,6 +107,7 @@ class Relay:
             return None
         key = uid()
         state = {
+            "personality": owner or personality.active(s),
             "query": query,
             "initial_query": query,
             # Index insertions are append-only, even when a record is forgotten.
@@ -240,6 +243,7 @@ class Relay:
                         goal["completion"],
                         goal["priority"],
                         revision_of=goal,
+                        owner=state.get("personality"),
                         evidence=fresh,
                     )
                     if key is None:
@@ -249,6 +253,8 @@ class Relay:
                     # Rebuild the next prompt without retired text. Keep the same
                     # intention, usage, dependencies and attempt counters.
                     state = {
+                        "personality": state.get("personality")
+                        or personality.active(s),
                         "query": query,
                         "initial_query": query,
                         "source_cursor": cursor,
@@ -283,7 +289,11 @@ class Relay:
 
     async def scan(self, t):
         s = self.s
-        turn = s.get("turns", json.loads(t["payload"])["turn"])
+        payload = json.loads(t["payload"])
+        turn = s.get("turns", payload["turn"])
+        owner = payload.get("personality") or personality.active(s)
+        revision, identity = personality.load(s, owner)
+        t["identity"] = {"id": owner, "revision": revision}
         current = self.mem.read(turn["source"])
         earlier = self.mem.recall(turn["text"], 12, scope="memory")
         # Add recent statements when a paraphrase has no lexical match.
@@ -308,7 +318,10 @@ class Relay:
             Candidate,
             "reflection",
             records,
-            {"scope": "read-only local project research"},
+            {
+                "scope": "read-only local project research",
+                "lens": personality.project(identity, "reflection"),
+            },
         )
         score, reasons = candidate.assessment(records)
         ok = not reasons
@@ -328,6 +341,7 @@ class Relay:
                     candidate.search,
                     candidate.finish,
                     min(10, score),
+                    owner=owner,
                 )
             s.event(
                 "selection",
@@ -339,6 +353,15 @@ class Relay:
                 task=t["id"],
             )
             s.finish(t, "candidate" if ok else "declined", refs)
+            if refs and ok:
+                personality.learn(
+                    s,
+                    owner,
+                    revision,
+                    {"pattern": 60, "curiosity": 40, "novelty": candidate.novelty * 25},
+                    min(0.85, 0.35 + 0.12 * len(set(refs))),
+                    "reflection",
+                )
 
     def tool(self, t, request):
         from .execution import publication_recorded
@@ -496,11 +519,16 @@ class Relay:
             raise Limit("step allowance")
         state = json.loads(g["state"])
         kind = t["kind"]
+        owner = state.setdefault("personality", personality.active(s))
+        revision, identity = personality.load(s, owner)
+        t["identity"] = {"id": owner, "revision": revision}
         context = {
             "objective": g["title"][:320],
             "finish": g["completion"][:200],
-            "guidance": s.profile()["rules"].get("correction", "")[:140],
+            "guidance": identity.profile.rules.get("correction", "")[:140],
         }
+        if kind in personality.ROLES:
+            context["lens"] = personality.project(identity, kind)
         following = None
 
         if kind == "research":
@@ -680,5 +708,32 @@ class Relay:
                 (encode(state), key),
             )
             s.finish(t, kind, refs, "queued" if following else "completed")
+            if kind == "evaluation":
+                conflict = result.disposition == "conflicting"
+                personality.learn(
+                    s,
+                    owner,
+                    revision,
+                    {
+                        "conflict_checks": 80 if conflict else -20,
+                        "revision": 55,
+                        "alternatives": 50 if conflict else 15,
+                    },
+                    0.75 if conflict else 0.45,
+                    "review",
+                )
+            elif kind == "research" and records:
+                personality.learn(
+                    s,
+                    owner,
+                    revision,
+                    {
+                        "depth": 35,
+                        "provenance": 45,
+                        "breadth": min(65, len(records) * 10),
+                    },
+                    0.55,
+                    "research",
+                )
             if following:
                 s.enqueue(following, {}, key, g["priority"])

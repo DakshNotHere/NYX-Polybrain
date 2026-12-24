@@ -41,7 +41,7 @@ class Strict(BaseModel):
 
 class Profile(Strict):
     core: str = Field(
-        default="You are NYX, a curious, candid project companion. Notice specifics. Speak economically, with a dry spark of wit.",
+        default="Speak candidly, with curiosity and dry wit when it fits.",
         min_length=1,
         max_length=2000,
     )

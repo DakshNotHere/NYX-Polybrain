@@ -2,6 +2,7 @@
 
 import json
 
+from . import personality
 from .core import Profile, digest, encode, uid
 from .execution import safe_text
 from .providers import ProviderError, resources
@@ -52,6 +53,10 @@ class Views:
 
     def inspect(self, path, data):
         s = self.s
+        if path == "/personalities" or path.startswith("/personalities/"):
+            return personality.inspect(
+                s, path.removeprefix("/personalities").strip("/")
+            )
         limit = data.get("limit", 50)
         offset = data.get("offset", 0)
         if path == "/status":
@@ -152,6 +157,8 @@ class Views:
         parts = path.strip("/").split("/")
         if ctrl["mode"] == "stopped" and path != "/controls":
             raise RuntimeError("stopped")
+        if path == "/personalities":
+            return personality.manage(s, data)
         if path == "/turns":
             session = data.get("session", "main")
             key, answer = uid(), uid()
@@ -175,6 +182,7 @@ class Views:
                     "answer": answer,
                     "session": session,
                     "tone": data.get("tone"),
+                    "personality": personality.active(s),
                 },
             )
             return {"id": key, "answer": answer, "status": "accepted"}
@@ -199,6 +207,13 @@ class Views:
             s.q(
                 "insert into profiles select ?,?,0,max(revision)+1,? from profiles",
                 (key, profile.model_dump_json(), s.now()),
+            )
+            personality.attach(
+                s,
+                key,
+                personality.blank(
+                    profile, "Profile " + str(s.get("profiles", key)["revision"])
+                ),
             )
             return {"id": key}
         key = parts[1]

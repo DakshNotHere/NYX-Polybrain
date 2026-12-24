@@ -9,6 +9,7 @@ from pathlib import Path
 
 from filelock import FileLock
 
+from . import personality
 from .core import Clock, Profile, Settings, encode, uid
 
 
@@ -50,6 +51,8 @@ class Store:
             self.q("PRAGMA journal_mode=WAL")
             self.migrate()
             with self.tx():
+                personality.install(self.db)
+                personality.bootstrap(self)
                 for row in self.rows("select * from tasks where status='running'"):
                     self.release(row, "restart")
                 self.q(
