@@ -19,13 +19,13 @@ import httpx
 import psutil
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from nyx.provider_hardware import (
+from .provider_hardware import (
     device_signature,
     hardware,
     limits_from_gguf,
     recommend,
 )
-from nyx.routing import ROLES, Capability, choose
+from .routing import ROLES, Capability, choose
 
 Delta = Callable[[str], Awaitable[None]]
 

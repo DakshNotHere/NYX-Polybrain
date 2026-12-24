@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import importlib.util
 import json
 import os
 import secrets
@@ -120,6 +121,25 @@ async def ensure_desktop_provider(cfg: Settings):
             break
 
 
+def load_update():
+    """Isolate fresh local imports from the still-running HTTP supervisor."""
+    name = "_nyx_" + secrets.token_hex(8)
+    spec = importlib.util.spec_from_file_location(
+        name, Path(__file__).with_name("__init__.py")
+    )
+    if not spec or not spec.loader:
+        raise ImportError("NYX package not found")
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[name] = package
+    importlib.invalidate_caches()
+    spec.loader.exec_module(package)
+    return (
+        importlib.import_module(".runtime", name).Runtime,
+        importlib.import_module(".core", name).Settings,
+        importlib.import_module(".api", name).create_app,
+    )
+
+
 async def serve(rt, port):
     import uvicorn
 
@@ -161,6 +181,7 @@ async def serve(rt, port):
 
         async def watcher():
             nonlocal app, rt
+            factories = Runtime, Settings, create_app
             while not server.started:
                 await asyncio.sleep(0.01)
             if desktop_code:
@@ -180,10 +201,18 @@ async def serve(rt, port):
                     if handoff is None:
                         return
                     # The previous app refuses requests while the new one starts.
+                    if app.state.backend_changed():
+                        old = factories[0].__module__.split(".")[0]
+                        factories = load_update()
+                        if old.startswith("_nyx_"):
+                            for key in tuple(sys.modules):
+                                if key == old or key.startswith(old + "."):
+                                    sys.modules.pop(key, None)
                     await rt.close()
-                    rt = Runtime(Settings.read(rt.cfg.profile))
+                    build, settings, bind = factories
+                    rt = build(settings.read(rt.cfg.profile))
                     await rt.start()
-                    app = create_app(rt, handoff, desktop_code=desktop_code)
+                    app = bind(rt, handoff, desktop_code=desktop_code)
             finally:
                 server.should_exit = True
 

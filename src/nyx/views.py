@@ -1,8 +1,9 @@
 """Application boundary shared by local HTTP and unattended evaluation."""
 
 import json
+import re
 
-from . import personality
+from . import analysis, personality
 from .core import Profile, digest, encode, uid
 from .execution import safe_text
 from .providers import ProviderError, resources
@@ -25,6 +26,41 @@ class Views:
         self.active = None
         self.problem = None
         self.pressure = False
+        previous = store.q(
+            "select data from events where type='turbo' order by id desc limit 1"
+        ).fetchone()
+        self.turbo = bool(previous and json.loads(previous[0])["enabled"])
+
+    def route(self, role, size=0, maximum=256, **options):
+        p = self.provider
+        deep = role in ("reasoning", "evaluation", "planning")
+        if role == "conversation" or self.s.cfg.baseline or options.get("fixed"):
+            return p.route(role, size, maximum, **options)
+        # Only calibrated candidates may run. In particular, do not load an
+        # oversized worker just because the owner requested a faster tier.
+        worker = next(
+            (m for m in p.models if re.search(r":9b(?:$|-)", m, re.IGNORECASE)), None
+        )
+        large = next(
+            (m for m in p.models if re.search(r":35b(?:$|-)", m, re.IGNORECASE)), None
+        )
+        if not large:
+            return p.route(role, size, maximum, **options)
+        requested = self.turbo and deep
+        for model in [large, worker] if requested else [worker]:
+            if not model:
+                continue
+            try:
+                chosen = p.route(role, size, maximum, fixed=model)
+            except ProviderError as exc:
+                if exc.code != "unsupported":
+                    raise
+                continue
+            p.last_route.update(
+                turbo_requested=requested, turbo_selected=chosen == large
+            )
+            return chosen
+        return p.route(role, size, maximum, **options)
 
     def scan_status(self):
         """Expose the most recent candidate decision without the source conversation."""
@@ -53,6 +89,8 @@ class Views:
 
     def inspect(self, path, data):
         s = self.s
+        if path.startswith("/analysis/"):
+            return {"job": analysis.progress(s, path.split("/")[-1])}
         if path == "/sessions":
             return {
                 "items": s.rows(
@@ -70,13 +108,18 @@ class Views:
             models = {}
             for role in ROLES:
                 try:
-                    models[role] = self.provider.route(role)
+                    models[role] = self.route(role)
                 except ProviderError:
                     models[role] = None
             return {
                 **s.control(),
                 "profile": s.cfg.profile,
                 "models": models,
+                "turbo": self.turbo,
+                "turbo_available": any(
+                    ":35b" in key.lower()
+                    for key in self.provider.report.get("models", {})
+                ),
                 "worker": self.active["kind"] if self.active else "idle",
                 "background": s.cfg.background,
                 "last_scan": self.scan_status(),
@@ -166,6 +209,11 @@ class Views:
             raise RuntimeError("stopped")
         if path == "/personalities":
             return personality.manage(s, data)
+        if path == "/analyze":
+            return analysis.enqueue(self, data)
+        if path == "/turbo":
+            s.event("turbo", "owner", enabled=data["enabled"])
+            return {"enabled": data["enabled"]}
         if path == "/sessions/purge":
             return self.purge_chat(data["session"], data["last_turn"])
         if path == "/turns":
@@ -356,4 +404,6 @@ class Views:
             result = self.mutate(path, data)
             s.q("insert into requests values(?,?,?)", (rid, signature, encode(result)))
             s.event("mutation", "owner", resource=path.split("/")[1])
-            return result, True
+        if path == "/turbo":
+            self.turbo = result["enabled"]
+        return result, True

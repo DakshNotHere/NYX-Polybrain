@@ -38,7 +38,9 @@ class Store:
         # Windows may still be releasing a terminated writer's file handles.
         # Wait briefly for the OS lock, never remove or bypass a live lock.
         self.lock = FileLock(
-            str(cfg.db) + ".lock", timeout=1 if os.name == "nt" else 0, thread_local=False
+            str(cfg.db) + ".lock",
+            timeout=1 if os.name == "nt" else 0,
+            thread_local=False,
         )
         self.lock.acquire()
         try:
@@ -153,7 +155,7 @@ class Store:
             raise ValueError("cyclic dependency")
         self.q("insert or ignore into dependencies values(?,?)", (child, parent))
 
-    def claim(self, background=True):
+    def claim(self, background=True, *, explicit=False):
         with self.tx():
             ctrl = self.control()
             if ctrl["mode"] == "stopped":
@@ -166,13 +168,14 @@ class Store:
                 return None
             eligible = self.rows(
                 """select t.* from tasks t left join intentions i on i.id=t.intention
-             where t.status in ('queued','retry-wait') and t.due<=? and (t.kind='chat' or ?)
+             where t.status in ('queued','retry-wait') and t.due<=? and (t.kind='chat' or ? or (? and t.kind='analyze'))
              and (t.intention is null or i.status='queued')
              and not exists (select 1 from dependencies d join intentions p on p.id=d.parent
              where d.child=t.intention and p.status not in ('completed','archived'))
              order by (t.kind='chat') desc,case when t.kind!='chat' then t.priority+cast((?-t.ts)/60 as int) else 0 end desc,t.rowid limit 1""",
                 self.now(),
                 background and ctrl["mode"] == "running",
+                explicit and ctrl["mode"] == "running",
                 self.now(),
             )
             if not eligible:

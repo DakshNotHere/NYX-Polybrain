@@ -13,7 +13,12 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    StreamingResponse,
+)
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.exceptions import HTTPException
 
@@ -88,6 +93,16 @@ class Control(Mutation):
 class Purge(Mutation):
     session: Identifier
     last_turn: Identifier
+
+
+class Analyze(Mutation):
+    id: Identifier
+    revision: int = Field(ge=0)
+    sessions: list[Identifier] = Field(max_length=4)
+
+
+class Turbo(Mutation):
+    enabled: bool
 
 
 class Intention(Mutation):
@@ -216,6 +231,15 @@ async def _stream(
             yield ": alive\n\n"
             heartbeat = time.monotonic()
         await asyncio.sleep(0.15)
+
+
+def source_stamp():
+    root = Path(__file__).parent
+    return tuple(
+        (p.name, p.stat().st_mtime_ns, p.stat().st_size)
+        for p in sorted(root.iterdir())
+        if p.suffix in {".py", ".sql"} and p.name != "cli.py"
+    )
 
 
 def create_app(
@@ -351,9 +375,17 @@ def create_app(
         except (ConnectionError, TimeoutError, OSError):
             return _error(request, 503, "runtime_unavailable")
 
+    def page_with_manager(folder: Path) -> HTMLResponse:
+        html = (folder / "index.html").read_text("utf8")
+        return HTMLResponse(
+            html.replace(
+                "<!-- NYX_MATRIX -->", (HUD_V2 / "matrix.html").read_text("utf8")
+            )
+        )
+
     @app.get("/classic")
-    async def home() -> FileResponse:
-        return FileResponse(HUD / "index.html", media_type="text/html")
+    async def home() -> HTMLResponse:
+        return page_with_manager(HUD)
 
     @app.get("/app.js")
     async def javascript() -> FileResponse:
@@ -393,8 +425,9 @@ def create_app(
     @app.get("/")
     @app.get("/hud")
     @app.get("/hud/")
-    async def hud_v2_home() -> FileResponse:
-        return _serve_safe(HUD_V2, "index.html")
+    @app.get("/hud/index.html")
+    async def hud_v2_home() -> HTMLResponse:
+        return page_with_manager(HUD_V2)
 
     @app.get("/hud/{asset:path}")
     async def hud_v2_asset(asset: str) -> FileResponse:
@@ -447,6 +480,13 @@ def create_app(
         # Compare and consume without an await to prevent concurrent exchanges.
         pairing_code = ""
         return {"token": token, "csrf": csrf}
+
+    loaded = source_stamp()
+    app.state.backend_changed = lambda: source_stamp() != loaded
+
+    @app.get("/v1/updates")
+    async def updates() -> dict[str, bool]:
+        return {"backend": app.state.backend_changed()}
 
     @app.get("/v1/status")
     async def status(request: Request) -> Any:
@@ -511,6 +551,18 @@ def create_app(
 
     @app.get("/v1/personalities")
     async def personalities(request: Request) -> Any:
+        return await call(request)
+
+    @app.post("/v1/turbo")
+    async def turbo(request: Request, data: Turbo) -> Any:
+        return await call(request, data)
+
+    @app.post("/v1/analyze", status_code=202)
+    async def analyze(request: Request, data: Analyze) -> Any:
+        return await call(request, data)
+
+    @app.get("/v1/analysis/{key}")
+    async def analysis_progress(request: Request, key: Identifier) -> Any:
         return await call(request)
 
     @app.get("/v1/personalities/{key}")

@@ -1,0 +1,81 @@
+  <dialog id="matrix" aria-labelledby="matrix-title">
+    <header class="modal-head">
+      <h2 id="matrix-title">Personality matrix</h2>
+      <button id="mx-close" class="icon-x" type="button" aria-label="Close personality manager">×</button>
+    </header>
+    <p id="mx-status" role="status"></p>
+    <div class="mx-toolbar">
+      <select id="mx-profile" aria-label="Inspect personality"></select>
+      <button class="btn primary" id="mx-activate">Activate</button>
+      <button class="btn ghost" id="mx-copy">Duplicate</button>
+      <button class="btn ghost" id="mx-refresh">Refresh</button>
+    </div>
+    <label>New personality description
+      <textarea id="mx-description" rows="3" maxlength="2000" placeholder="Describe how NYX should act. For example, be concise, challenge assumptions and use dry humor."></textarea>
+    </label>
+    <div class="mx-toolbar">
+      <input id="mx-new-name" placeholder="Name your new personality" maxlength="64" aria-label="New personality name">
+      <select id="mx-preset" aria-label="Starting template"></select>
+      <button class="btn primary" id="mx-score">Create &amp; analyze</button>
+      <button class="btn ghost" id="mx-create">+ Create personality</button>
+      <button class="btn ghost" id="mx-import">Import JSON</button>
+      <input id="mx-file" type="file" accept=".json" hidden>
+    </div>
+    <details id="mx-analysis">
+      <summary>Analyze personality</summary>
+      <p>NYX scores your saved description locally and keeps your wording. Analysis updates unlocked traits and saves a recovery snapshot.</p>
+      <button class="btn primary" id="mx-analyze">Analyze saved description</button>
+      <details><summary>Use chats instead</summary>
+      <p>Choose up to four chats to sample recent messages.</p>
+      <div id="mx-sessions"></div>
+      <button class="btn ghost" id="mx-chats">Analyze selected chats</button>
+      </details>
+      <p role="status" id="mx-progress"></p>
+    </details>
+    <details id="mx-generated"><summary>Prompt preview and trait values</summary>
+      <p>Preview for a neutral turn. Each role receives its most relevant cues. The full matrix below includes all 256 values.</p>
+      <pre id="mx-prompt"></pre>
+      <details><summary>All numeric values</summary><pre id="mx-numbers"></pre></details>
+    </details>
+    <form id="mx-editor">
+      <div class="mx-toolbar">
+        <label>Name<input id="mx-name" required maxlength="64"></label>
+        <label>Adjustment<select id="mx-mode">
+          <option value="auto">Automatic</option>
+          <option value="manual">Manual · fixed values</option>
+          <option value="off">Off · profile only</option>
+        </select></label>
+      </div>
+      <label>Personality description<textarea id="mx-core" required maxlength="2000" rows="2"></textarea></label>
+      <div class="mx-toolbar">
+        <label>Domain<select id="mx-domain"></select></label>
+        <label>Trait<select id="mx-trait"></select></label>
+      </div>
+      <div class="mx-poles"><span id="mx-low"></span><span id="mx-high"></span></div>
+      <div class="mx-meter"><i id="mx-marker"></i></div>
+      <div id="mx-fields"></div>
+      <p id="mx-detail"></p>
+      <div class="mx-toolbar">
+        <label><input type="checkbox" id="mx-lock"> Lock this trait</label>
+        <button type="submit" class="btn primary">Save changes</button>
+      </div>
+    </form>
+    <details><summary>Recent adjustments</summary><ol id="mx-history"></ol></details>
+    <details><summary>Snapshots, recovery and export</summary>
+      <div class="mx-toolbar">
+        <button id="mx-save" class="btn ghost">Snapshot</button>
+        <select id="mx-version" aria-label="Snapshot revision"></select>
+        <button id="mx-restore" class="btn ghost">Restore</button>
+        <button id="mx-reset" class="btn ghost">Reset to baseline</button>
+      </div>
+      <div class="mx-toolbar">
+        <select id="mx-kind" aria-label="Export content">
+          <option value="full">Full personality</option>
+          <option value="template">Configuration only</option>
+          <option value="state">Development only</option>
+        </select>
+        <button id="mx-export" class="btn ghost">Export JSON</button>
+      </div>
+      <p>Configuration starts a new instance. Development requires the matching template. Revision 0 keeps the original instance.</p>
+    </details>
+  </dialog>

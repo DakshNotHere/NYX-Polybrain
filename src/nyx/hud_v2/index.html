@@ -7,6 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="/hud/nyx-icon.svg">
   <link rel="stylesheet" href="/hud/app.css">
   <script defer src="/hud/app.js"></script>
+  <link rel="stylesheet" href="/hud/matrix.css">
+  <script defer src="/hud/controls.js"></script>
   <script defer src="/hud/personality.js"></script>
 </head>
 <body>
@@ -107,6 +109,8 @@
     <div id="menu-pop" class="glass-card popover" hidden role="menu" aria-label="NYX menu">
       <div class="menu-section">
         <p class="eyebrow">Interface</p>
+        <button id="app-refresh" class="menu-item" type="button" role="menuitem">App refresh</button>
+        <button id="new-personality" class="menu-item" type="button" role="menuitem">New personality</button>
         <button id="restart" class="menu-item" type="button" role="menuitem">Restart NYX</button>
         <button id="menu-native-brain" class="menu-item" type="button" role="menuitem">Show native brain controls</button>
         <a class="menu-item" href="/classic" role="menuitem">Switch to classic HUD</a>
@@ -168,13 +172,8 @@
       <form id="composer" class="composer">
         <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
         <div class="composer-row">
-          <button id="matrix-open" type="button" class="chip chip-btn">Personality</button>
-          <select id="tone" aria-label="Temporary tone for this session" title="Temporary tone for this session">
-            <option value="">Default tone</option>
-            <option value="brief">Brief</option>
-            <option value="playful">Playful</option>
-            <option value="formal">Formal</option>
-          </select>
+          <button id="matrix-open" type="button" class="chip chip-btn">Personalities</button>
+          <button id="turbo" type="button" class="chip chip-btn" aria-pressed="false">Turbo</button>
           <button class="btn primary send-btn" id="send" type="submit" disabled>
             <span>Send</span>
             <span aria-hidden="true">↑</span>
@@ -218,66 +217,7 @@
     </nav>
   </div>
 
-  <dialog id="matrix" aria-labelledby="matrix-title">
-    <header class="modal-head">
-      <h2 id="matrix-title">Personality matrix</h2>
-      <button id="mx-close" class="icon-x" type="button" aria-label="Close personality manager">×</button>
-    </header>
-    <p id="mx-status" role="status"></p>
-    <div class="mx-toolbar">
-      <select id="mx-profile" aria-label="Inspect personality"></select>
-      <button class="btn primary" id="mx-activate">Activate</button>
-      <button class="btn ghost" id="mx-copy">Duplicate</button>
-      <button class="btn ghost" id="mx-refresh">Refresh</button>
-    </div>
-    <div class="mx-toolbar">
-      <select id="mx-preset" aria-label="Starting template"></select>
-      <button class="btn ghost" id="mx-create">Create from template</button>
-      <button class="btn ghost" id="mx-import">Import JSON</button>
-      <input id="mx-file" type="file" accept=".json" hidden>
-    </div>
-    <form id="mx-editor">
-      <div class="mx-toolbar">
-        <label>Name<input id="mx-name" required maxlength="64"></label>
-        <label>Adjustment<select id="mx-mode">
-          <option value="auto">Automatic</option>
-          <option value="manual">Manual · fixed values</option>
-          <option value="off">Off · profile only</option>
-        </select></label>
-      </div>
-      <label>Voice and perspective<textarea id="mx-core" required maxlength="2000" rows="2"></textarea></label>
-      <div class="mx-toolbar">
-        <label>Domain<select id="mx-domain"></select></label>
-        <label>Trait<select id="mx-trait"></select></label>
-      </div>
-      <div class="mx-poles"><span id="mx-low"></span><span id="mx-high"></span></div>
-      <div class="mx-meter"><i id="mx-marker"></i></div>
-      <div id="mx-fields"></div>
-      <p id="mx-detail"></p>
-      <div class="mx-toolbar">
-        <label><input type="checkbox" id="mx-lock"> Lock this trait</label>
-        <button type="submit" class="btn primary">Save changes</button>
-      </div>
-    </form>
-    <details><summary>Recent adjustments</summary><ol id="mx-history"></ol></details>
-    <details><summary>Snapshots, recovery and export</summary>
-      <div class="mx-toolbar">
-        <button id="mx-save" class="btn ghost">Snapshot</button>
-        <select id="mx-version" aria-label="Snapshot revision"></select>
-        <button id="mx-restore" class="btn ghost">Restore</button>
-        <button id="mx-reset" class="btn ghost">Reset to baseline</button>
-      </div>
-      <div class="mx-toolbar">
-        <select id="mx-kind" aria-label="Export content">
-          <option value="full">Full personality</option>
-          <option value="template">Configuration only</option>
-          <option value="state">Development only</option>
-        </select>
-        <button id="mx-export" class="btn ghost">Export JSON</button>
-      </div>
-      <p>Configuration starts a new instance. Development requires the matching template. Revision 0 keeps the original instance.</p>
-    </details>
-  </dialog>
+  <!-- NYX_MATRIX -->
   <!-- Shared safe modal dialog -->
   <dialog id="modal" class="glass-card modal-card" aria-labelledby="dialog-title">
     <div class="modal-head">

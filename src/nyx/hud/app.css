@@ -80,7 +80,6 @@ section { display: flex; flex-direction: column; min-height: 0; }
 #composer:focus-within { border-color: var(--accent); }
 #message { background: transparent; outline: none; border: none; padding: 3px; max-height: 30vh; font-size: 16px; }
 #composer .row { margin-top: 4px; flex-wrap: nowrap; }
-#tone { margin-left:auto; max-width:44%; font-size:.8rem; padding:.35rem; }
 #chat-model { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 #send { flex-shrink: 0; }
 #pending { width: calc(100% - 5vw); margin-bottom: 12px; }
@@ -136,3 +135,15 @@ dialog::backdrop { background: #000a; }
   nav { gap: 0 13px; }
   nav button { font-size: 12px; }
 }
+
+#matrix { --ink-soft:#c5d2d1; --line-soft:#41494c; --line-hot:#67777c; --ok:var(--accent); }
+#matrix .modal-head, .chat-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#matrix .modal-head { justify-content:space-between; }
+#matrix .icon-x { font-size:18px; }
+.chat-actions { padding:4px 14px; }
+.chat-actions button, #matrix-open, #turbo { font-size:.85rem; padding:6px 10px; }
+#purge-chat, #matrix-open { margin-left:auto; }
+#session { max-width:45%; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.session-list { display:grid; gap:5px; max-height:55vh; overflow:auto; }
+#composer .row { flex-wrap:wrap; }
+header a { color:var(--accent); }

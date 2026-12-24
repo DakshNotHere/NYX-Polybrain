@@ -44,6 +44,7 @@ class Change(Strict):
 
 class Template(Strict):
     name: Name
+    analyzed: bool = False
     mode: Mode = "auto"
     traits: dict[str, Trait]
 
@@ -269,7 +270,8 @@ def inspect(s, key=None):
     )
     return {
         "original": {k: t.baseline for k, t in original.template.traits.items()},
-        "template_hash": digest(body.template.model_dump()),
+        "template_hash": template_hash(body.template),
+        "prompt": voice(body, "")[0],
         "id": key,
         "active": current,
         "revision": rev,
@@ -300,6 +302,13 @@ def record(state, key, source, before, strength):
         )
     )
     state.history = state.history[-64:]
+
+
+def template_hash(template):
+    # Retain compatibility with development files exported before analysis.
+    return digest(
+        template.model_dump(exclude=set() if template.analyzed else {"analyzed"})
+    )
 
 
 def manage(s, data):
@@ -348,7 +357,7 @@ def manage(s, data):
         if (
             set(doc) != {"version", "state", "template_hash"}
             or doc.get("version") != 1
-            or doc.get("template_hash") != digest(body.template.model_dump())
+            or doc.get("template_hash") != template_hash(body.template)
         ):
             raise ValueError("matching template required")
         body.state = Development.model_validate(doc["state"])
@@ -574,7 +583,10 @@ def project(body, role, effects=None, reflective=False):
         degree = (
             "strongly " if abs(value) >= 65 else "slightly " if abs(value) < 35 else ""
         )
-        cues.append(degree + (a.high if value > 0 else a.low))
+        cue = degree + (a.high if value > 0 else a.low)
+        if body.template.analyzed:
+            cue += f" [{key} {value:+.0f}, variability {body.state.values[key].variability:.0f}]"
+        cues.append(cue)
     return ". ".join(cues)
 
 
@@ -612,7 +624,7 @@ def voice(body, text):
         + "\n"
         + project(body, "conversation", effects, reflective)
     )
-    # Keep private provenance, raw numerical state and storage metadata out.
+    # Keep private provenance, full state and storage metadata out.
     if p.preferences or p.rules:
         prompt += "\nStyle: " + encode([p.rules, p.preferences])[:340]
     if reflective:

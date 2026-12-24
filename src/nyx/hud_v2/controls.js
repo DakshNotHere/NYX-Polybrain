@@ -1,0 +1,141 @@
+"use strict";
+function renderTurbo(status) {
+  const btn=$("turbo");
+  const worker=status.models?.planning || "unavailable";
+  const fallback=!!status.turbo && !worker.toLowerCase().includes(":35b");
+  btn.dataset.fallback=String(fallback);
+  btn.setAttribute("aria-pressed",String(!!status.turbo));
+  btn.textContent=status.turbo?(fallback?"Turbo · fallback":"Turbo · 35B"):"Turbo";
+  btn.title="Reasoning, review and planning · "+worker+". Chat and reflection stay on their usual models.";
+}
+$("turbo").onclick = async () => {
+  const enabled=!state.turbo;
+  try {
+    await change("turbo",{enabled});
+    const status=await api("status");
+    renderStatus(status);
+    notify(!enabled?"Turbo off.":status.models?.planning?.toLowerCase().includes(":35b")?
+      "Turbo on. Reasoning, review and planning can use 35B.":
+      "Turbo requested. 35B is not eligible under the current calibration. Using "+(status.models?.planning||"no available worker")+".");
+  } catch(err){notify(err.message);}
+};
+
+$("app-refresh").onclick=async()=>{
+  setMenuOpen(false);
+  if (busy || restarting) return notify("Wait for the current request to finish.");
+  try {
+    if ((await api("updates")).backend) {
+      $("restart").click();
+      return;
+    }
+    const draft=$("message").value;
+    if(draft) sessionStorage.setItem("nyx-restart-draft",draft);
+    location.reload();
+  } catch(err){notify(err.message);}
+};
+
+$("restart").onclick = () => {
+  setMenuOpen(false);
+  confirmAction("Restart NYX?", "Load installed updates, restart the runtime and reconnect this tab. Saved chats and settings stay in place. Active work may be interrupted. Other tabs will need to reconnect.", "Restart NYX", async () => {
+    if (busy || restarting) throw Error("Wait for the current request to finish.");
+    restarting = true;
+    stream?.abort();
+    ++snapshot;
+    try {
+      const {code} = await api("restart", {request_id:uid()});
+      $("modal").close();
+      notify("Restarting NYX…");
+      auth = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      const deadline = Date.now() + 30000;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 350));
+        try {
+          auth = await api("pair", {code});
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
+          const draft = $("message").value;
+          if (draft) sessionStorage.setItem("nyx-restart-draft", draft);
+          location.reload();
+          return;
+        } catch { /* Wait for the new app to accept the one-time handoff. */ }
+      }
+      unpair();
+      notify("Could not reconnect. Reopen the HUD from the NYX tray menu.");
+    } finally {
+      restarting = false;
+      if (auth && $("modal").open) listen();
+    }
+  });
+};
+
+/* ---------- Chat & Sessions ---------- */
+
+const drafts = new Map();
+if (sessionStorage.getItem("nyx-restart-draft")) {
+  $("message").value = sessionStorage.getItem("nyx-restart-draft");
+  sessionStorage.removeItem("nyx-restart-draft");
+}
+
+
+function openChat(name) {
+  if (busy || restarting) throw Error("Wait for the current request to finish.");
+  ++snapshot;
+  if ($("message").value) drafts.set(session, $("message").value);
+  else drafts.delete(session);
+  session = name;
+  $("message").value = drafts.get(name) || "";
+  sessionStorage.setItem("nyx-chat", name);
+  turnOffset = 0;
+  pending = partial = null;
+  $("modal").close();
+  renderChat([]);
+  refreshSoon();
+  $("message").focus();
+}
+
+$("new-chat").onclick = () => {
+  try { openChat("chat-" + uid().slice(0, 8)); }
+  catch (err) { notify(err.message); }
+};
+$("chat-history").onclick = async () => {
+  try {
+    const {items} = await api("sessions");
+    const list = el("div", undefined, "session-list");
+    for (const item of items) {
+      list.append(actionBtn(item.session + " · " + item.messages + " messages", () => openChat(item.session)));
+    }
+    openModal("Chat history", items.length ? list : el("p","No saved chats yet."));
+  } catch (err) { notify(err.message); }
+};
+$("purge-chat").onclick = async () => {
+  const selected = session;
+  try {
+    const {items} = await api("sessions");
+    if (selected !== session) return;
+    const chat = items.find(item => item.session === selected);
+    if (!chat) return notify("This chat has no saved messages.");
+    confirmAction("Purge this chat?",
+      "Delete all " + chat.messages + " messages in “" + selected + "” and forget their memory records. Linked replies or investigations may be withdrawn. Personality development, saved files and backups remain. This cannot be undone.",
+      "Purge chat", async () => {
+        if (session !== selected || busy) throw Error("Chat changed. Try again.");
+        await change("sessions/purge", {session:selected, last_turn:chat.last_turn});
+        openChat("chat-" + uid().slice(0,8));
+        $("message").value = drafts.get(selected) || "";
+        drafts.delete(selected);
+      }, true);
+  } catch (err) { notify(err.message); }
+};
+
+$("session").onclick = () =>
+  openEditor(
+    "Open session",
+    "Enter an existing session name or choose a new name. Use letters, numbers, dots, colons, hyphens, or underscores.",
+    session,
+    "Open",
+    (name) => {
+      if (!/^[\w.:-]{1,128}$/.test(name)) {
+        throw new Error("Choose a valid session name.");
+      }
+      openChat(name);
+    }
+  );

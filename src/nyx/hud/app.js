@@ -87,7 +87,7 @@ async function api(path, body, method = body ? "POST" : "GET", signal) {
     credentials: "omit", mode: "same-origin", redirect: "error"
   });
   if (!response.ok) {
-    if (response.status === 401) unpair();
+    if (response.status === 401 && !restarting) unpair();
     const error = await response.json().catch(() => ({}));
     const reasons = {
       state_conflict: "State changed. Refresh and try again.",
@@ -115,6 +115,7 @@ function connection(online) {
   $("send").disabled = !online || busy || state.mode === "stopped";
 }
 function renderStatus(status) {
+  renderTurbo(status);
   state = status;
   const demo = state.profile === "demo";
   $("profile").textContent = demo ? "Demo · simulated" :
@@ -143,23 +144,6 @@ $("stop").onclick = () => confirmAction(
     notify("Stop requested. Start NYX again to reconnect.");
   }, true
 );
-const toneKey = () => "nyx-tone-" + session;
-$("tone").value = sessionStorage.getItem(toneKey()) || "";
-$("tone").onchange = () => sessionStorage.setItem(toneKey(), $("tone").value);
-$("session").onclick = () => editor("Open session",
-  "Enter an existing session name or choose a new name. Use letters, numbers, dots, colons, hyphens or underscores.",
-  session, "Open", name => {
-    if (!/^[\w.:-]{1,128}$/.test(name)) throw new Error("Choose a valid session name.");
-    session = name;
-    $("tone").value = sessionStorage.getItem(toneKey()) || "";
-    sessionStorage.setItem("nyx-chat", session);
-    turnOffset = 0;
-    partial = null;
-    $("modal").close();
-    $("turns").replaceChildren();
-    refreshSoon();
-  });
-
 function references(record) {
   const group = node("div", undefined, "group");
   if (!Array.isArray(record.refs)) return group;
@@ -216,8 +200,7 @@ $("composer").onsubmit = async e => {
   const text = $("message").value.trim();
   if (!text || busy) return;
   busy = $("send").disabled = true;
-  const tone = $("tone").value || undefined;
-  if (pending?.text !== text || pending.session !== session || pending.tone !== tone) pending = { session, tone, text, request_id: id() };
+  if (pending?.text !== text || pending.session !== session) pending = { session, text, request_id: id() };
   try {
     await api("turns", pending);
     pending = null;
@@ -346,7 +329,7 @@ function refreshSoon() {
   if (!timer) timer = setTimeout(() => { timer = null; refresh(); }, 80);
 }
 async function refresh() {
-  if (!auth) return;
+  if (!auth || restarting) return;
   const generation = ++snapshot;
   const page = sections[tab];
   try {
@@ -387,7 +370,11 @@ function handleEvent(frame) {
   if (!data) return;
   const event = JSON.parse(data.slice(6));
   cursor = event.id;
-  if (event.type === "delta" && event.data.session === session) {
+  if (event.type === "mutation" && event.data?.resource === "sessions") {
+    partial = null;
+    renderPartial(false);
+    refreshSoon();
+  } else if (event.type === "delta" && event.data.session === session && event.data.text) {
     partial = event.data;
     renderPartial(atBottom());
   } else {
@@ -439,4 +426,7 @@ $("pair-form").onsubmit = async e => {
   } catch (err) { notify(err.message); }
   finally { $("code").value = ""; submit.disabled = false; }
 };
+const uid = id, el = node, actionBtn = action, openModal = modal, openEditor = editor, SESSION_KEY = key;
+let restarting = false;
+function setMenuOpen() {}
 if (auth) connect();

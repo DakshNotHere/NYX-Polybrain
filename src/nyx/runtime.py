@@ -8,7 +8,7 @@ import secrets
 from contextlib import suppress
 from datetime import datetime
 
-from . import memory, personality
+from . import analysis, memory, personality
 from .cognition import (
     check_reaction,
     direct_task,
@@ -170,7 +170,9 @@ class Runtime(Views):
             self.pressure = not self.pressure_gate.available(
                 resources()["ram_percent"], self.clock.elapsed()
             )
-            task = s.claim(self.cfg.background and not self.pressure)
+            task = s.claim(
+                self.cfg.background and not self.pressure, explicit=not self.pressure
+            )
             if task is None:
                 due = s.rows(
                     "select min(due) as due from tasks where status='retry-wait' and due>?",
@@ -289,6 +291,8 @@ class Runtime(Views):
             await self.chat(t, json.loads(t["payload"]))
         elif t["kind"] == "scan":
             await self.relay.scan(t)
+        elif t["kind"] == "analyze":
+            await analysis.step(self, t)
         else:
             left = (
                 self.cfg.active_seconds
@@ -316,7 +320,7 @@ class Runtime(Views):
         options = {"fixed": p.models[0]} if self.cfg.baseline and p.models else {}
         if chat_model and not self.cfg.baseline:
             options["fixed"] = chat_model
-        model = p.route(role, size, maximum, **options)
+        model = self.route(role, size, maximum, **options)
         p.last_route.update(
             task_kind=t["kind"], reviewed=self.cfg.reviewed, baseline=self.cfg.baseline
         )

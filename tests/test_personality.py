@@ -316,3 +316,84 @@ async def test_owner_api(rt):
                 path, json={"request_id": uid(), "action": "edit", "revision": 99}
             )
         ).status_code == 409
+
+
+@pytest.mark.parametrize("sessions", [[], ["main"]])
+async def test_personality_analysis(rt, monkeypatch, sessions):
+    original = rt.provider.generate
+    batches = []
+    description = "Be brief and calm. " * 10 + "Question assumptions."
+
+    async def score(model, messages, **kwargs):
+        if kwargs["role"] == "reflection":
+            fields = kwargs["schema"]["properties"]
+            evidence = json.loads(messages[-1]["content"])
+            if sessions:
+                assert "Hello" in messages[-1]["content"]
+                assert "Excluded" not in messages[-1]["content"]
+            else:
+                assert evidence["voice"] == description
+                assert not evidence["recent_first"]
+            batches.append(fields)
+            kwargs["simulated"] = json.dumps(
+                {k: 94 if k == "brevity" else 35 for k in fields}
+            )
+        return await original(model, messages, **kwargs)
+
+    monkeypatch.setattr(rt.provider, "generate", score)
+    await rt.start()
+
+    async def settle():
+        async with asyncio.timeout(5):
+            while rt.active or rt.s.rows(
+                "select 1 from tasks where status in ('running','queued','retry-wait')"
+            ):
+                await asyncio.sleep(0.01)
+
+    for session, text in [("main", "Hello"), ("other", "Excluded")] if sessions else []:
+        await rt.request(
+            "POST", "/turns", {"request_id": uid(), "text": text, "session": session}
+        )
+        await settle()
+    owner = change(rt, "create", preset="Explorer", core=description)
+    rev, body = p.load(rt.s, owner)
+    body.template.traits["directness"].lock = True
+    locked = body.state.values["directness"].current
+    with rt.s.tx():
+        p.save(rt.s, owner, rev, body)
+    await rt.request(
+        "POST",
+        "/analyze",
+        {"request_id": uid(), "id": owner, "revision": rev + 1, "sessions": sessions},
+    )
+    await settle()
+    job = rt.inspect("/analysis/" + owner, {})["job"]
+    assert job["status"] == "completed", job
+    assert len(batches) == 4
+    assert p.active(rt.s) != owner
+    assert p.load(rt.s, owner)[1].profile.core == description
+    assert "brevity +94, variability 35" in p.inspect(rt.s, owner)["prompt"]
+    assert p.load(rt.s, owner)[1].state.values["directness"].current == locked
+
+
+async def test_turbo_routes(tmp_path):
+    chat, worker, large = "qwen3.5:4b", "qwen3.5:9b", "qwen4:35b-a3b-q4_K_M"
+    cfg = Settings(home=tmp_path, models=[chat, worker, large])
+    rt = Runtime(cfg)
+    try:
+        assert rt.route("planning") == worker
+        rt.change("/turbo", {"request_id": uid(), "enabled": True})
+        assert rt.route("conversation") == chat
+        assert rt.route("reflection") == worker
+        for role in ("reasoning", "evaluation", "planning"):
+            assert rt.route(role) == large
+        del rt.provider._report.models[large]
+        assert rt.route("planning") == worker
+        assert rt.provider.last_route["turbo_requested"]
+    finally:
+        await rt.close()
+    reopened = Runtime(cfg)
+    try:
+        assert reopened.turbo
+    finally:
+        await reopened.close()

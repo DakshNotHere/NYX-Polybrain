@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>NYX · Polybrain</title>
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/hud/matrix.css">
   <script defer src="/app.js"></script>
+  <script defer src="/hud/controls.js"></script>
+  <script defer src="/hud/personality.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -37,6 +40,10 @@
       <div class="grow"></div>
       <span id="connection" role="status">Connecting</span>
       <div class="group">
+        <button id="new-personality">+ Personality</button>
+        <button id="app-refresh">App refresh</button>
+        <button id="restart">Restart NYX</button>
+        <a href="/hud">3D HUD</a>
         <button id="pause" title="Pause background work" disabled>Pause</button>
         <button id="stop" class="danger" disabled>Stop</button>
       </div>
@@ -48,6 +55,12 @@
           <h1>Conversation</h1>
           <button id="session" title="Open a different session">main</button>
         </div>
+      <div class="chat-actions">
+        <button id="new-chat" class="btn ghost" type="button">+ New chat</button>
+        <button id="chat-history" class="btn ghost" type="button">History</button>
+        <button id="purge-chat" class="btn ghost danger" type="button">Purge chat</button>
+      </div>
+
         <div id="transcript">
           <div id="older"></div>
           <div id="turns" role="log"></div>
@@ -65,12 +78,8 @@
           <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
           <div class="row">
             <small id="chat-model">Checking model</small>
-            <select id="tone" aria-label="Tone for this session" title="Temporary tone for this session">
-              <option value="">Default tone</option>
-              <option value="brief">Brief</option>
-              <option value="playful">Playful</option>
-              <option value="formal">Formal</option>
-            </select>
+            <button id="matrix-open" type="button" class="chip chip-btn">Personalities</button>
+          <button id="turbo" type="button" class="chip chip-btn" aria-pressed="false">Turbo</button>
             <button class="primary" id="send" disabled>Send <span aria-hidden="true">↑</span></button>
           </div>
         </form>
@@ -85,6 +94,7 @@
       </section>
     </main>
   </div>
+  <!-- NYX_MATRIX -->
   <dialog id="modal" aria-labelledby="dialog-title">
     <div class="row">
       <h2 id="dialog-title"></h2>

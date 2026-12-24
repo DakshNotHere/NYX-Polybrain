@@ -16,11 +16,15 @@ Live mode needs the model installation and benchmark below. On Windows, the laun
 
 Choose **New chat** for a fresh transcript. **History** lists chats with saved messages. NYX still shares memory and personality across chats. **Purge chat** asks for confirmation before deleting that conversation and forgetting its recall records. Replies and investigations that depend on those records can be withdrawn. Personality development, external files and backups are preserved.
 
-Choose **⋮ → Restart NYX** to restart the scheduler, provider connection and API, reread settings and reload the HUD. The tray launcher and Ollama stay open. Other tabs need to reconnect. After installing Python code updates, exit through the tray and relaunch NYX.exe to load the new code.
+Choose **App refresh** in the menu or Classic toolbar to reload installed HUD changes and keep the current chat draft. If NYX detects backend code changes, it offers **Restart NYX**. Restart reloads the runtime and settings while the tray launcher and Ollama stay open. Other tabs need to reconnect. Updates to the launcher, CLI supervisor or dependencies still require exiting through the tray and relaunching NYX.exe.
+
+**Turbo** requests a calibrated 35B model for reasoning, evaluation and planning. It leaves chat on its usual model and reflection on 9B in the standard three-model setup. If 35B is unavailable or exceeds the current limits, NYX shows a fallback and tries 9B. Hover over Turbo to see the planned worker.
 
 ## Personalities
 
-Open **Personality** beside the tone selector in the desktop HUD. Inspect an instance or create one from NYX, Examiner or Explorer. Choose **Activate** to use it. Save each trait before switching to another. The [matrix guide and technical report](docs/reports/personality.md) cover development, snapshots, JSON recovery and live observations.
+Choose **New personality** in the menu or **+ Personality** in Classic. Type a description in your own words, name it and choose **Create & analyze** on a live profile. No chat history is required. The local model returns numbers for 256 traits and adaptability for 16 domains. NYX preserves your wording and automatically includes relevant scores in each role's instructions. Inspect **Prompt preview and trait values**, edit any scores and choose **Activate** to use the personality. **Create personality** skips AI analysis.
+
+To rescore an existing personality, save your description and select **Analyze personality → Analyze saved description**. Alternatively, **Use chats instead** samples up to 12 recent messages apiece from one to four selected chats within the context limit. Analysis preserves locked traits and saves a recovery snapshot before applying changes. The [matrix guide](docs/reports/personality.md) covers development, snapshots and JSON recovery.
 
 ## Run from a checkout
 
