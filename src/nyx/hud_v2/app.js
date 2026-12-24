@@ -961,8 +961,33 @@ function kvCard(title, values) {
   return [heading, dl];
 }
 
+function scanSummary() {
+  if (state.background === false) return "Background work is disabled in this profile.";
+  if (state.mode === "stopped") return "Processing is stopped. Resume to continue.";
+  if (state.mode === "paused") return "Background work is paused.";
+  if (state.pressure) return "Background work is waiting for memory pressure to ease.";
+  if (state.worker === "scan") return "Checking whether the latest report needs a follow-up.";
+  const scan = state.last_scan;
+  if (!scan) return "No completed scan yet. A recurring concern or a specific unresolved issue can start a follow-up.";
+  const score = scan.score == null ? "" :
+    " scored " + scan.score + (scan.threshold == null ? "" : " against a threshold of " + scan.threshold);
+  const intro = "Last scan" + (scan.worker ? " by " + scan.worker : "") + score + ". ";
+  if (scan.accepted) {
+    if (scan.linked === false) return intro + "The candidate qualified but no intention was opened.";
+    return intro + "The candidate qualified for follow-up.";
+  }
+  const explanations = {
+    below_threshold: "The score was too low.",
+    worker_declined: "The model recommended no follow-up.",
+    invalid_support: "The supporting references were invalid.",
+    insufficient_recurrence_or_gap: "There was too little evidence of repetition or a specific unresolved issue.",
+  };
+  const reasons = (scan.reasons || []).map(key => explanations[key]).filter(Boolean);
+  return intro + (reasons.join(" ") || "No follow-up was selected.");
+}
+
 function renderOverview() {
-  const { models, resources, ...rest } = state;
+  const { models, resources, last_scan, ...rest } = state;
   const grid = el("div", undefined, "stat-grid");
   const stats = [
     ["Mode", state.mode || "Unknown"],
@@ -978,6 +1003,15 @@ function renderOverview() {
     grid.append(card);
   }
   const nodes = [grid, ...kvCard("Model Assignments", models || {})];
+  const access = state.project_roots === 0
+    ? "Conversation memory only. No project folders are approved."
+    : state.project_roots == null ? "Unknown"
+    : state.project_roots + " approved, " + (state.unavailable_roots || 0) + " unavailable";
+  nodes.push(...kvCard("Background work", {
+    selection: scanSummary(),
+    last_scan: last_scan ? new Date(last_scan.timestamp * 1000).toLocaleString() : "None",
+    file_access: access,
+  }));
   if (resources && Object.keys(resources).length) {
     nodes.push(...kvCard("Host Resources", resources));
   }
@@ -995,7 +1029,12 @@ function renderData(items) {
     panel.replaceChildren(...renderOverview());
   } else {
     const nodes = items.map((row) => renderRecord(row, expanded));
-    if (!nodes.length) nodes.push(el("p", "No records here yet.", "empty-note"));
+    if (!nodes.length) {
+      const note = tab === "Intentions" && !offset ? scanSummary()
+        : tab === "Findings" && !offset ? "No findings yet. A scan decides whether to open an investigation. Findings appear when evidence is recorded."
+        : "No records here yet.";
+      nodes.push(el("p", note, "empty-note"));
+    }
     const pager = el("div", undefined, "pager");
     if (offset) pager.append(actionBtn("Previous", () => { offset -= 50; refreshSoon(); }));
     if (items.length === 50) pager.append(actionBtn("Next", () => { offset += 50; refreshSoon(); }));

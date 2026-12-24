@@ -25,6 +25,31 @@ class Views:
         self.problem = None
         self.pressure = False
 
+    def scan_status(self):
+        """Expose the most recent candidate decision without the source conversation."""
+        row = self.s.q(
+            "select ts,data from events where type='selection' order by id desc limit 1"
+        ).fetchone()
+        if not row:
+            return None
+        decision = json.loads(row["data"])
+        worker = self.s.q(
+            """select model from runs where task=? and role='reflection'
+               and status='completed' order by rowid desc limit 1""",
+            (decision.get("task"),),
+        ).fetchone()
+        return {
+            "timestamp": row["ts"],
+            "worker": worker["model"] if worker else None,
+            "score": decision.get("score"),
+            "threshold": decision.get("threshold"),
+            "accepted": decision.get("accepted"),
+            "reasons": decision.get("reasons", []),
+            "linked": bool(decision.get("intention"))
+            if "intention" in decision
+            else None,
+        }
+
     def inspect(self, path, data):
         s = self.s
         limit = data.get("limit", 50)
@@ -41,6 +66,10 @@ class Views:
                 "profile": s.cfg.profile,
                 "models": models,
                 "worker": self.active["kind"] if self.active else "idle",
+                "background": s.cfg.background,
+                "last_scan": self.scan_status(),
+                "project_roots": len(s.cfg.roots),
+                "unavailable_roots": self.mem.missing,
                 "resources": resources(),
                 "pressure": self.pressure,
                 "quarantine": self.provider.quarantined,

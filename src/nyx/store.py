@@ -63,6 +63,17 @@ class Store:
             )
             self.q("commit")
 
+        # These additive indexes are safe for existing v1 snapshots. A status
+        # refresh should not walk every token event since the last scan.
+        self.q(
+            "CREATE INDEX IF NOT EXISTS selection_event ON events(id) "
+            "WHERE type='selection'"
+        )
+        self.q(
+            "CREATE INDEX IF NOT EXISTS reflection_run ON runs(task) "
+            "WHERE role='reflection' AND status='completed'"
+        )
+
     def backup(self, path):
         if path.exists():
             raise ValueError("backup destination exists")

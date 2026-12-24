@@ -115,6 +115,15 @@ async def test_rejection_explains_empty_queue_and_limits_support(tmp_path):
         )
         assert not data["accepted"] and "worker_declined" in data["reasons"]
         assert data["threshold"] == 7 and data["intention"] is None
+        status = rt.inspect("/status", {})
+        assert status["project_roots"] == status["unavailable_roots"] == 0
+        assert status["last_scan"]["score"] == data["score"]
+        assert status["last_scan"]["linked"] is False
+        assert (
+            status["last_scan"]["worker"]
+            == rt.s.one("select model from runs where role='reflection'")["model"]
+        )
+        assert "green meadow" not in json.dumps(status)
         assert not rt.s.rows("select 1 from intentions")
         assert captured == [[0]]
     finally:
