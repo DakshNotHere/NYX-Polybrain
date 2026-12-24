@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NYX · Polybrain</title>
+  <link rel="icon" type="image/svg+xml" href="/hud/nyx-icon.svg">
+  <link rel="stylesheet" href="/hud/app.css">
+  <script defer src="/hud/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 54 54">
+      <g stroke="currentColor" stroke-width="2.1" fill="none">
+        <circle cx="27" cy="27" r="22" stroke-opacity="0.5"/>
+        <ellipse cx="27" cy="27" rx="23" ry="10.5" transform="rotate(40 27 27)"/>
+        <ellipse cx="27" cy="27" rx="23" ry="10.5" transform="rotate(-40 27 27)"/>
+        <circle cx="27" cy="27" r="3.8" fill="currentColor" stroke="none"/>
+      </g>
+    </symbol>
+    <symbol id="ico-chat" viewBox="0 0 24 24">
+      <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h-.0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-inspect" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="13" y="4" width="7" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="13" y="10" width="7" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="ico-menu" viewBox="0 0 24 24">
+      <circle cx="12" cy="5.5" r="1.6" fill="currentColor"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+      <circle cx="12" cy="18.5" r="1.6" fill="currentColor"/>
+    </symbol>
+  </svg>
+
+  <!-- Unmodified custom 3D NYX Polybrain visualization stage -->
+  <div id="stage" aria-label="NYX Polybrain 3D Visualization">
+    <iframe id="brain-frame" src="/brain/index.html" title="NYX Polybrain 3D Constellation" allow="fullscreen"></iframe>
+    <div id="stage-vignette" aria-hidden="true"></div>
+  </div>
+
+  <!-- Pairing overlay (only shown if not auto-authenticated by NYX.exe) -->
+  <main id="pairing" aria-label="Connect to NYX">
+    <form id="pair-form" class="glass-card" autocomplete="off">
+      <div class="pair-head">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <div>
+          <p class="eyebrow">NYX / Polybrain</p>
+          <h1>Connect to NYX</h1>
+        </div>
+      </div>
+      <p class="pair-desc">Enter your personal access code or the one-time pairing code printed by NYX. Launch via <strong>NYX.exe</strong> to sign in automatically with Windows Credential Manager.</p>
+      <label class="field-label" for="code">Access / pairing code</label>
+      <input id="code" type="password" maxlength="512" spellcheck="false" required autofocus autocomplete="off" placeholder="Enter access code">
+      <button class="btn primary pair-submit" id="pair-submit" type="submit">
+        <span>Connect</span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <p id="pair-error" class="inline-error" role="alert" hidden></p>
+      <div class="pair-footer">
+        <a class="subtle-link" href="/classic">Open classic HUD</a>
+      </div>
+    </form>
+  </main>
+
+  <!-- Main Workspace -->
+  <div id="workspace" hidden>
+    <!-- Floating top navigation capsule -->
+    <header id="topbar" class="glass-pill">
+      <div class="brand-cluster">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <div class="brand-text">
+          <strong>NYX</strong>
+          <span>Polybrain</span>
+        </div>
+        <span id="profile" class="chip chip-warn">Checking…</span>
+        <span id="connection" class="status-pill" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-text">Connecting</span>
+        </span>
+        <span id="worker-pill" class="chip chip-quiet" hidden>idle</span>
+      </div>
+
+      <div class="top-controls">
+        <div class="seg-group" role="group" aria-label="Workspace panels">
+          <button id="toggle-chat" class="seg-btn on" type="button" aria-pressed="true" title="Toggle conversation drawer">
+            <svg class="ico" aria-hidden="true"><use href="#ico-chat"/></svg>
+            <span>Chat</span>
+          </button>
+          <button id="toggle-inspector" class="seg-btn on" type="button" aria-pressed="true" title="Toggle inspector drawer">
+            <svg class="ico" aria-hidden="true"><use href="#ico-inspect"/></svg>
+            <span>Inspector</span>
+          </button>
+        </div>
+
+        <button id="pause" class="btn ghost" type="button" title="Pause background work" disabled>Pause</button>
+        <button id="stop" class="btn ghost danger" type="button" disabled>Stop</button>
+        <button id="menu-btn" class="btn icon-btn" type="button" aria-expanded="false" aria-controls="menu-pop" title="Menu & credentials">
+          <svg class="ico" aria-hidden="true"><use href="#ico-menu"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Overflow menu popover -->
+    <div id="menu-pop" class="glass-card popover" hidden role="menu" aria-label="NYX menu">
+      <div class="menu-section">
+        <p class="eyebrow">Interface</p>
+        <button id="menu-native-brain" class="menu-item" type="button" role="menuitem">Show native brain controls</button>
+        <a class="menu-item" href="/classic" role="menuitem">Switch to classic HUD</a>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-section">
+        <p class="eyebrow">Access &amp; Credentials</p>
+        <button id="menu-creds" class="menu-item" type="button" role="menuitem">Manage remembered access code…</button>
+        <button id="menu-unpair" class="menu-item danger" type="button" role="menuitem">Disconnect session</button>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-section menu-meta">
+        <small id="menu-status-line">Profile: checking…</small>
+      </div>
+    </div>
+
+    <!-- Alert / notice toast -->
+    <div id="notice" class="glass-pill toast" role="alert" hidden>
+      <span id="notice-text"></span>
+      <button id="notice-close" class="icon-x" type="button" aria-label="Dismiss message">×</button>
+    </div>
+
+    <!-- Floating last real runtime event chip above brain controls -->
+    <div id="activity-chip" class="glass-pill activity-chip" hidden aria-live="polite">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span id="activity-text">Runtime idle</span>
+    </div>
+
+    <!-- Left glass drawer: Conversation -->
+    <aside id="chat-dock" class="glass-panel dock left" aria-label="Conversation">
+      <div class="dock-head">
+        <div>
+          <h2>Conversation</h2>
+          <small id="chat-model" class="mono muted-clip">Checking model…</small>
+        </div>
+        <button id="session" class="chip chip-btn" type="button" title="Switch or create session">main</button>
+      </div>
+
+      <div id="transcript" class="scroll-area">
+        <div id="older" class="pager"></div>
+        <div id="turns" role="log"></div>
+        <div id="partial" hidden></div>
+        <div id="empty" class="empty-state">
+          <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+          <h3>Start a conversation</h3>
+          <p id="welcome"></p>
+        </div>
+      </div>
+
+      <div id="pending" class="pending-bar" hidden>
+        <button id="inbox" class="pending-btn" type="button"></button>
+      </div>
+
+      <form id="composer" class="composer">
+        <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
+        <div class="composer-row">
+          <select id="tone" aria-label="Temporary tone for this session" title="Temporary tone for this session">
+            <option value="">Default tone</option>
+            <option value="brief">Brief</option>
+            <option value="playful">Playful</option>
+            <option value="formal">Formal</option>
+          </select>
+          <button class="btn primary send-btn" id="send" type="submit" disabled>
+            <span>Send</span>
+            <span aria-hidden="true">↑</span>
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Right glass drawer: Inspector -->
+    <aside id="inspector-dock" class="glass-panel dock right" aria-label="Inspector">
+      <div class="dock-head">
+        <div>
+          <h2>Inspector</h2>
+          <small id="inspector-subtitle" class="mono muted-clip">Runtime state</small>
+        </div>
+        <button id="refresh" class="btn ghost compact" type="button">Refresh</button>
+      </div>
+      <nav id="tabs" class="tab-strip" aria-label="Inspector sections"></nav>
+      <div id="data" class="scroll-area inspector-body"></div>
+    </aside>
+
+    <!-- Minimal floating Brain control pill centered along bottom edge -->
+    <nav id="brain-dock" class="glass-pill brain-dock" aria-label="Brain visualization controls">
+      <span id="brain-source" class="chip chip-live" title="Brain visualization data source">Live events</span>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button class="dock-btn on" type="button" data-brain-view="hero">3/4</button>
+      <button class="dock-btn" type="button" data-brain-view="front">Front</button>
+      <button class="dock-btn" type="button" data-brain-view="side">Side</button>
+      <button class="dock-btn" type="button" data-brain-view="top">Top</button>
+      <button class="dock-btn" type="button" data-brain-view="rear">Rear</button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="brain-labels" class="dock-btn" type="button">Labels</button>
+      <button id="brain-paths" class="dock-btn on" type="button">Paths</button>
+      <button id="brain-cinema" class="dock-btn" type="button">Cinema</button>
+      <button id="brain-map" class="dock-btn" type="button">Map</button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="brain-color" class="dock-btn" type="button">Color</button>
+      <button id="brain-tune" class="dock-btn" type="button">Tune</button>
+      <button id="brain-sim" class="dock-btn" type="button" title="Toggle between real runtime events and built-in visual simulation preview">Sim</button>
+      <button id="brain-pulse" class="dock-btn" type="button" hidden title="Fire a simulated cascade (Simulation preview only)">Pulse</button>
+    </nav>
+  </div>
+
+  <!-- Shared safe modal dialog -->
+  <dialog id="modal" class="glass-card modal-card" aria-labelledby="dialog-title">
+    <div class="modal-head">
+      <h2 id="dialog-title"></h2>
+      <button id="dismiss" class="icon-x" type="button" aria-label="Close dialog">×</button>
+    </div>
+    <div id="dialog-content"></div>
+    <p id="dialog-error" class="inline-error" role="alert" hidden></p>
+  </dialog>
+</body>
+</html>

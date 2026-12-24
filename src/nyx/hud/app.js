@@ -4,8 +4,8 @@
 const $ = id => document.getElementById(id);
 const id = () => crypto.randomUUID();
 const pretty = obj => JSON.stringify(obj, null, 2);
-const key = "nyx-session-v1";
-let auth = JSON.parse(localStorage.getItem(key) || "null");
+const key = "nyx-hud-v2-session";
+let auth = JSON.parse(sessionStorage.getItem(key) || "null");
 let state = {}, cursor = 0, stream, partial, pending, busy = false;
 let session = sessionStorage.getItem("nyx-chat") || "main";
 let tab = "Overview", offset = 0, turnOffset = 0, snapshot = 0, timer;
@@ -63,7 +63,7 @@ $("notice").querySelector("button").onclick = () => { $("notice").hidden = true;
 
 function unpair() {
   auth = null;
-  localStorage.removeItem(key);
+  sessionStorage.removeItem(key);
   stream?.abort();
   $("modal").close();
   $("pairing").hidden = false;
@@ -434,7 +434,7 @@ $("pair-form").onsubmit = async e => {
   submit.disabled = true;
   try {
     auth = await api("pair", { code: $("code").value.trim() });
-    localStorage.setItem(key, JSON.stringify(auth));
+    sessionStorage.setItem(key, JSON.stringify(auth));
     connect();
   } catch (err) { notify(err.message); }
   finally { $("code").value = ""; submit.disabled = false; }

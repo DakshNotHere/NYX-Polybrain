@@ -17,6 +17,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/nyx"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"UI by User/index.html" = "nyx/brain/index.html"
+"UI by User/styles.css" = "nyx/brain/styles.css"
+"UI by User/js" = "nyx/brain/js"
+"UI by User/vendor/three.min.js" = "nyx/brain/vendor/three.min.js"
+
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = 'function'
 asyncio_mode = "auto"

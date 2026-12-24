@@ -21,6 +21,16 @@ QUESTION = {
 ACK = {"request_id": "acknowledge-result"}
 
 
+def input_for(phase):
+    if phase == "generation":
+        # A direct question streams. Unsolicited feedback is held for validation.
+        return {
+            **QUESTION,
+            "text": QUESTION["text"] + " What did I prefer about the earlier replies?",
+        }
+    return QUESTION
+
+
 def settings(base: Path) -> Settings:
     return Settings(
         home=base / "instance", roots=[base / "evidence"], high=100, context=8192
@@ -51,6 +61,9 @@ async def child(base: Path, phase: str):
 
     def fault(where):
         nonlocal generating
+        if phase == "buffered" and where == "generation":
+            generating = True
+            return
         if where != phase:
             return
         if where == "generation":
@@ -72,12 +85,16 @@ async def child(base: Path, phase: str):
                 freeze()
 
             kwargs["on_delta"] = first_delta
-        return await generate(*args, **kwargs)
+        result = await generate(*args, **kwargs)
+        if generating and phase == "buffered":
+            assert kwargs.get("on_delta") is None and result.text
+            freeze()
+        return result
 
     rt.provider.generate = stream
     rt.fault = fault
     await rt.start()
-    await rt.request("POST", "/turns", QUESTION)
+    await rt.request("POST", "/turns", input_for(phase))
     async with asyncio.timeout(8):
         while not rt.s.rows("SELECT id FROM deliveries"):
             if rt.trace_error:
@@ -141,7 +158,7 @@ def snapshot(db):
 
 
 @pytest.mark.parametrize(
-    "phase", ["claim", "generation", "observation", "published", "ack"]
+    "phase", ["claim", "generation", "buffered", "observation", "published", "ack"]
 )
 @pytest.mark.parametrize("_trial", range(10))
 async def test_hard_termination_at_durable_boundaries(tmp_path, phase, _trial):
@@ -174,6 +191,10 @@ async def test_hard_termination_at_durable_boundaries(tmp_path, phase, _trial):
                 "SELECT text FROM turns WHERE status='streaming'"
             ).fetchone()[0]
             assert partial
+        if phase == "buffered":
+            assert not db.execute(
+                "SELECT text FROM turns WHERE role='assistant' AND text!=''"
+            ).fetchall()
         if phase == "claim":
             assert len(old) == 1 and old[0]["intention"]
         if phase == "observation":
@@ -209,7 +230,7 @@ async def test_hard_termination_at_durable_boundaries(tmp_path, phase, _trial):
             rt.s.one("SELECT profile FROM profiles WHERE active=1")["profile"]
             == identity
         )
-        result = await rt.request("POST", "/turns", QUESTION)
+        result = await rt.request("POST", "/turns", input_for(phase))
         answer = rt.s.get("turns", result["answer"])
         assert answer["status"] == "final"
         if phase == "generation":
@@ -222,7 +243,7 @@ async def test_hard_termination_at_durable_boundaries(tmp_path, phase, _trial):
             len(
                 rt.s.rows(
                     "SELECT id FROM turns WHERE role='user' AND text=?",
-                    QUESTION["text"],
+                    input_for(phase)["text"],
                 )
             )
             == 1

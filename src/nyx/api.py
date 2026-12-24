@@ -18,6 +18,32 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.exceptions import HTTPException
 
 HUD = Path(__file__).with_name("hud")
+HUD_V2 = Path(__file__).with_name("hud_v2")
+BRAIN_DIR = Path(__file__).with_name("brain")
+if not BRAIN_DIR.is_dir():
+    BRAIN_DIR = Path(__file__).resolve().parents[2] / "UI by User"
+STATIC_TYPES = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".png": "image/png",
+}
+HUD_CSP = (
+    "default-src 'none'; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'; frame-src 'self'; img-src 'self' data:; "
+    "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+)
+BRAIN_CSP = (
+    "default-src 'none'; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; "
+    "base-uri 'none'; frame-ancestors 'self'; form-action 'none'"
+)
+CLASSIC_CSP = (
+    "default-src 'none'; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+)
 Record = dict[str, Any]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,128}$")]
 Text = Annotated[
@@ -38,6 +64,10 @@ class Payload(BaseModel):
 
 class Pair(Payload):
     code: Annotated[str, StringConstraints(min_length=1, max_length=512)]
+
+
+class Ticket(Payload):
+    ticket: Annotated[str, StringConstraints(min_length=1, max_length=256)]
 
 
 class Mutation(Payload):
@@ -158,10 +188,14 @@ async def _stream(
         await asyncio.sleep(0.15)
 
 
-def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
+def create_app(
+    runtime: RuntimePort, pairing_code: str, desktop_code: str | None = None
+) -> FastAPI:
     """Bind on loopback in a single worker. Credentials die with this instance."""
     if not pairing_code.strip():
         raise ValueError("A one-time pairing code is required")
+    desktop_secret = desktop_code.strip() if desktop_code and desktop_code.strip() else None
+    tickets: dict[str, float] = {}
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     closing = asyncio.Event()
 
@@ -181,12 +215,22 @@ def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
         redirect_slashes=False,
     )
 
+    def _is_public_static(path: str) -> bool:
+        return (
+            path in ("/", "/classic", "/app.js", "/app.css", "/hud", "/hud/", "/brain", "/brain/", "/healthz")
+            or path.startswith(("/hud/", "/brain/"))
+        )
+
     def guard(request: Request) -> JSONResponse | None:
         if not _same_origin(request):
             return _error(request, 403, "invalid_origin")
         path = request.url.path
         mutation = request.method not in {"GET", "HEAD"}
-        if path not in ("/", "/app.js", "/app.css", "/v1/pair"):
+        desktop_auth_route = desktop_secret is not None and path in (
+            "/v1/desktop/handoff",
+            "/v1/desktop/redeem",
+        )
+        if not _is_public_static(path) and path != "/v1/pair" and not desktop_auth_route:
             auth = request.headers.getlist("authorization")
             if pairing_code or len(auth) != 1 or not _equal(auth[0], f"Bearer {token}"):
                 return _error(request, 401, "pair_required")
@@ -212,15 +256,17 @@ def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
             result = guard(request) or await call_next(request)
         except Exception:  # noqa: BLE001 - never echo private runtime data to the HUD
             result = _error(request, 503, "runtime_unavailable")
+        path = request.url.path
+        is_brain = path == "/brain" or path.startswith("/brain/")
+        is_hud_v2 = path in ("/", "/hud") or path.startswith("/hud/")
+        csp = BRAIN_CSP if is_brain else (HUD_CSP if is_hud_v2 else CLASSIC_CSP)
+        frame_opt = "SAMEORIGIN" if is_brain else "DENY"
         result.headers.update(
             {
                 "Cache-Control": "no-store",
-                "Content-Security-Policy": (
-                    "default-src 'none'; style-src 'self'; script-src 'self'; "
-                    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
-                ),
+                "Content-Security-Policy": csp,
                 "X-Content-Type-Options": "nosniff",
-                "X-Frame-Options": "DENY",
+                "X-Frame-Options": frame_opt,
                 "Referrer-Policy": "no-referrer",
                 "Cross-Origin-Resource-Policy": "same-origin",
                 "X-Request-ID": request.state.request_id,
@@ -258,7 +304,7 @@ def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
         except (ConnectionError, TimeoutError, OSError):
             return _error(request, 503, "runtime_unavailable")
 
-    @app.get("/")
+    @app.get("/classic")
     async def home() -> FileResponse:
         return FileResponse(HUD / "index.html", media_type="text/html")
 
@@ -269,6 +315,74 @@ def create_app(runtime: RuntimePort, pairing_code: str) -> FastAPI:
     @app.get("/app.css")
     async def css() -> FileResponse:
         return FileResponse(HUD / "app.css", media_type="text/css")
+
+    def _serve_safe(base: Path, rel: str, *, blocked_top: set[str] | None = None) -> FileResponse:
+        if not base.is_dir():
+            raise HTTPException(status_code=404)
+        parts = Path(rel).parts
+        if not parts or any(p in ("", ".", "..") or p.startswith(".") for p in parts):
+            raise HTTPException(status_code=404)
+        if blocked_top and parts[0].lower() in blocked_top:
+            raise HTTPException(status_code=404)
+        root = base.resolve()
+        target = (root / rel).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            raise HTTPException(status_code=404)
+        media = STATIC_TYPES.get(target.suffix.lower())
+        if not media:
+            raise HTTPException(status_code=404)
+        return FileResponse(target, media_type=media)
+
+    @app.get("/healthz")
+    async def healthz() -> dict[str, Any]:
+        return {"service": "nyx", "version": "1.0", "desktop": desktop_secret is not None}
+
+    @app.get("/")
+    @app.get("/hud")
+    @app.get("/hud/")
+    async def hud_v2_home() -> FileResponse:
+        return _serve_safe(HUD_V2, "index.html")
+
+    @app.get("/hud/{asset:path}")
+    async def hud_v2_asset(asset: str) -> FileResponse:
+        return _serve_safe(HUD_V2, asset)
+
+    @app.get("/brain")
+    @app.get("/brain/")
+    async def brain_home() -> FileResponse:
+        return _serve_safe(BRAIN_DIR, "index.html", blocked_top={"screenshots", "readme.md"})
+
+    @app.get("/brain/{asset:path}")
+    async def brain_asset(asset: str) -> FileResponse:
+        return _serve_safe(BRAIN_DIR, asset, blocked_top={"screenshots", "readme.md"})
+
+    @app.post("/v1/desktop/handoff")
+    async def desktop_handoff(request: Request, data: Pair) -> Any:
+        if not desktop_secret:
+            return _error(request, 404, "invalid_route")
+        if not _equal(desktop_secret, data.code):
+            return _error(request, 403, "pair_refused")
+        now = time.monotonic()
+        expired = [k for k, exp in tickets.items() if exp <= now]
+        for k in expired:
+            tickets.pop(k, None)
+        while len(tickets) >= 8:
+            tickets.pop(next(iter(tickets)))
+        ticket = secrets.token_urlsafe(24)
+        tickets[ticket] = now + 30.0
+        return {"ticket": ticket}
+
+    @app.post("/v1/desktop/redeem")
+    async def desktop_redeem(request: Request, data: Ticket) -> Any:
+        nonlocal pairing_code
+        if not desktop_secret:
+            return _error(request, 404, "invalid_route")
+        # Pop without await so concurrent requests cannot reuse the same ticket.
+        exp = tickets.pop(data.ticket, None)
+        if exp is None or exp <= time.monotonic():
+            return _error(request, 403, "pair_refused")
+        pairing_code = ""
+        return {"token": token, "csrf": csrf}
 
     @app.post("/v1/pair")
     async def pair(request: Request, data: Pair) -> Any:

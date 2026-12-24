@@ -8,6 +8,7 @@ import secrets
 import shutil
 import socket
 import sqlite3
+import subprocess
 import sys
 import time
 from contextlib import closing, suppress
@@ -65,13 +66,69 @@ def check_benchmark(path: Path) -> None:
         ) from exc
 
 
+async def ensure_desktop_provider(cfg: Settings):
+    """Restore the dedicated local Ollama endpoint used by the Windows launcher."""
+    if (
+        sys.platform != "win32"
+        or cfg.demo
+        or not cfg.serial
+        or cfg.endpoint.rstrip("/") != "http://127.0.0.1:11566"
+        or not cfg.models
+    ):
+        return
+    local = os.environ.get("LOCALAPPDATA")
+    if not local:
+        return
+    binary = Path(local) / "Programs" / "Ollama" / "ollama.exe"
+    if not binary.is_file():
+        return
+
+    def listening():
+        with socket.socket() as probe:
+            probe.settimeout(0.3)
+            return probe.connect_ex(("127.0.0.1", 11566)) == 0
+
+    if await asyncio.to_thread(listening):
+        return
+    env = os.environ.copy()
+    env.pop("NYX_DESKTOP_CODE", None)
+    env.update(
+        OLLAMA_HOST="127.0.0.1:11566",
+        OLLAMA_NO_CLOUD="1",
+        OLLAMA_NUM_PARALLEL="1",
+        OLLAMA_MAX_LOADED_MODELS="2",
+        OLLAMA_KV_CACHE_TYPE="q8_0",
+        OLLAMA_FLASH_ATTENTION="1",
+    )
+    try:
+        process = await asyncio.to_thread(
+            subprocess.Popen,
+            [str(binary), "serve"],
+            cwd=binary.parent,
+            env=env,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return  # Keep local memory and the HUD accessible during an outage.
+    for _ in range(12):
+        await asyncio.sleep(0.15)
+        if process.poll() is not None or await asyncio.to_thread(listening):
+            break
+
+
 async def serve(rt, port):
     import uvicorn
 
     from .api import create_app
 
-    code = secrets.token_urlsafe(32)
-    app = create_app(rt, code)
+    desktop_code = os.environ.pop("NYX_DESKTOP_CODE", "").strip() or None
+    if desktop_code:
+        await ensure_desktop_provider(rt.cfg)
+    code = desktop_code or secrets.token_urlsafe(32)
+    app = create_app(rt, code, desktop_code=desktop_code)
     # Reserve the endpoint before printing any pairing secret. Port zero lets
     # the OS allocate a free port without a probe-and-rebind race.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
@@ -93,10 +150,16 @@ async def serve(rt, port):
         async def watcher():
             while not server.started:
                 await asyncio.sleep(0.01)
-            print(
-                f"Open http://127.0.0.1:{port}/\nSingle-use pairing code {code}",
-                flush=True,
-            )
+            if desktop_code:
+                print(
+                    f"Open http://127.0.0.1:{port}/hud\nDesktop authentication ready",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"Open http://127.0.0.1:{port}/\nSingle-use pairing code {code}",
+                    flush=True,
+                )
             await rt.stop.wait()
             server.should_exit = True
 

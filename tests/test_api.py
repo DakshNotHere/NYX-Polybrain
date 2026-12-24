@@ -76,7 +76,8 @@ async def owner(local):
 
 async def test_static_hud(local):
     client, runtime = local
-    page = await client.get("/")
+    assert (await client.get("/")).content == (await client.get("/hud")).content
+    page = await client.get("/classic")
     assert page.status_code == 200
     assert page.headers["cache-control"] == "no-store"
     assert "default-src 'none'" in page.headers["content-security-policy"]

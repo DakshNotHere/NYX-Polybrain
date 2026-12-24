@@ -1,6 +1,14 @@
 # NYX Polybrain
 
-NYX runs as a local service. One conversational identity shares evidence, memories and unfinished investigations with replaceable model workers. The browser is a developer console. Closing the tab lets the service continue working.
+NYX runs locally. The default browser interface combines chat, a 3D view of the Polybrain and an inspector for evidence, memories and unfinished investigations. Closing the tab lets background work continue.
+
+## Windows desktop
+
+From the checkout, run `uv sync --locked` once. Open `NYX.exe` or run `.\NYX.exe --profile live` to select the configured live profile. First launch asks for a local access code. The optional remembered code stays in Windows Credential Manager. Use `.\NYX.exe --credentials` to change it. The tray menu can reopen the HUD and stop NYX.
+
+The launcher uses the new HUD at `/hud`. A browser opened from the CLI uses the same interface at `/`. The menu links to the classic view at `/classic`. The visualization reads activity from the runtime. Its simulation preview is separate from live model output.
+
+Live mode needs the model installation and benchmark below. On Windows, the launcher starts the standard per-user Ollama installation if the configured dedicated serial endpoint at 127.0.0.1 port 11566 is offline. It leaves the provider available after the HUD closes. Existing Ollama services and other endpoints are left alone.
 
 **Start with the demo profile.** It exercises the real scheduler, storage, file tools, recovery and HUD with simulated model replies. Live results and owner assessments have separate acceptance criteria in the [implementation plan](docs/NYX_IMPLEMENTATION_PLAN.md). See the [foundation specification](docs/NYX_POLYBRAIN_FOUNDATION.md) and [development log](docs/progress.md).
 
