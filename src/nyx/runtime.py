@@ -234,9 +234,8 @@ class Runtime(Views):
         p = self.provider
         size = estimate(messages)
         options = {"fixed": p.models[0]} if self.cfg.baseline and p.models else {}
-        if not self.cfg.reviewed and not self.cfg.baseline and t["kind"] == "scan" and p.models:
-            options["preferred"] = p.models[0]
         model = p.route(role, size, maximum, **options)
+        p.last_route.update(task_kind=t["kind"], reviewed=self.cfg.reviewed, baseline=self.cfg.baseline)
         run = self.s.reserve(t, role, model, p.last_route, size + maximum)
         start = self.clock.elapsed()
         usage = None
@@ -252,6 +251,9 @@ class Runtime(Views):
                 role=role,
             )
             usage = result.model_dump(exclude={"text"})
+            if not result.simulated:
+                # The adapter checks the model identifier on every response packet.
+                usage["confirmed_model"] = model
             if not self.s.current(t):
                 raise RuntimeError("stale generation")
             if not safe_text(result.text):

@@ -481,9 +481,17 @@ class Provider:
             policy["fixed"] = self.models[0]
         ranked = self.models if role == "conversation" else self.models[::-1]
         default = next(name for name in ranked if name in self._report.models)
+        caller = policy.get("preferred")
         policy.setdefault("preferred", default)
         self.last_route = choose(
             self._report.models, role, input_tokens, output_tokens, **policy
+        )
+        self.last_route.update(
+            model_order=list(self.models),
+            role_preference=default,
+            caller_preference=caller,
+            fixed_model=policy.get("fixed"),
+            effective_preference=policy.get("fixed") or policy["preferred"],
         )
         selected = self.last_route["selected"]
         if selected is None:
