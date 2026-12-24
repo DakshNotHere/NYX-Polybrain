@@ -476,7 +476,11 @@ class Provider:
         if not self._report or not self._report.models:
             raise ProviderError("uncalibrated")
         if self.quarantined:
-            if role != "conversation" or not self.separate_chat():
+            if (
+                role != "conversation"
+                or not self.separate_chat()
+                or policy.get("fixed", self.models[0]) != self.models[0]
+            ):
                 raise ProviderError("draining")
             policy["fixed"] = self.models[0]
         ranked = self.models if role == "conversation" else self.models[::-1]

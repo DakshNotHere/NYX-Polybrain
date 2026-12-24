@@ -147,6 +147,44 @@ async def test_temporary_tone_is_scoped_to_current_request(rt, monkeypatch):
     assert rt.s.profile() == profile
 
 
+def test_only_explicit_configured_chat_models():
+    from nyx.providers import ProviderError
+    from nyx.runtime import requested_chat_model
+
+    models = ["qwen3.5:4b", "qwen3.5:9b"]
+    assert requested_chat_model("Use 9B. Solve this.", models) == models[1]
+    assert requested_chat_model("Are you using 9B?", models) is None
+    assert requested_chat_model("Don't try using 9B", models) is None
+    with pytest.raises(ProviderError):
+        requested_chat_model("Use 9B", models[:1])
+
+
+async def test_explicit_chat_model_survives_retry_only_for_this_turn(tmp_path):
+    from nyx.providers import ProviderError
+
+    models = ["qwen3.5:4b", "qwen3.5:9b"]
+    instance = Runtime(Settings(home=tmp_path / "test", high=100, models=models))
+    calls = []
+    original = instance.provider.generate
+
+    async def generate(model, messages, **kw):
+        if kw["role"] == "conversation":
+            calls.append(model)
+            if len(calls) == 1:
+                raise ProviderError("output_limit")
+        return await original(model, messages, **kw)
+
+    instance.provider.generate = generate
+    try:
+        await instance.start()
+        result = await turn(instance, "attempt somet hing using 9b")
+        assert result["status"] == "final"
+        await turn(instance, "Hello")
+        assert calls == [models[1], models[1], models[0]]
+    finally:
+        await instance.close()
+
+
 @pytest.mark.parametrize("recover", [True, False])
 async def test_length_repair(rt, recover):
     from nyx.providers import ProviderError

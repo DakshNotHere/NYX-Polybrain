@@ -38,6 +38,34 @@ def adapter(cfg):
     )
 
 
+def requested_chat_model(text, models):
+    """Resolve a one-turn size request against configured local tags only."""
+    line = text.strip().lower()
+    tag = r"(?:the )?((?:[\w.-]+:)?\d+b)"
+    match = re.match(
+        r"(?:please |can you |could you )?(?:use|try|switch to|retry with|answer with) "
+        + tag
+        + r"(?=$|[\s,.!?:])",
+        line,
+    )
+    if not match and not re.match(
+        r"(?:why|what|are|is|how|when|who|avoid|stop|don't|do not)\b", line
+    ):
+        match = re.search(
+            r"(?<!not )(?<!avoid )\busing " + tag + r"(?: model)?[.!? ]*$", line
+        )
+    if not match:
+        return None
+    names = [
+        name
+        for name in models
+        if match[1] in (name.lower(), name.lower().partition(":")[2])
+    ]
+    if len(names) != 1:
+        raise ProviderError("unsupported")
+    return names[0]
+
+
 class Runtime(Views):
     def __init__(self, cfg, provider=None, clock=Clock):
         self.cfg = cfg
@@ -266,10 +294,13 @@ class Runtime(Views):
         callback=None,
         maximum=400,
         record_count=None,
+        chat_model=None,
     ):
         p = self.provider
         size = estimate(messages)
         options = {"fixed": p.models[0]} if self.cfg.baseline and p.models else {}
+        if chat_model and not self.cfg.baseline:
+            options["fixed"] = chat_model
         model = p.route(role, size, maximum, **options)
         p.last_route.update(
             task_kind=t["kind"], reviewed=self.cfg.reviewed, baseline=self.cfg.baseline
@@ -329,6 +360,7 @@ class Runtime(Views):
         text = turn["text"]
         key, session = params["answer"], params["session"]
         context = self._context
+        chat_model = requested_chat_model(text, self.provider.models)
         continuing = bool(
             re.fullmatch(
                 r"(?:please )?(?:continue|go on|keep going|finish your answer)[.! ]*",
@@ -507,6 +539,7 @@ class Runtime(Views):
                 demo,
                 callback=None if feedback else delta,
                 maximum=maximum,
+                chat_model=chat_model,
             )
             if feedback:
                 answer = check_reaction(text, answer)
