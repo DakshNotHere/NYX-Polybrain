@@ -1,0 +1,102 @@
+[
+  {
+    "text": "It's tiring to hear another long apology from NYX when a one-line fix used to do.",
+    "history": [
+      "NYX gave me paragraphs of apology for another typo.",
+      "I keep having to hunt for the correction in NYX's apologies."
+    ],
+    "explicit": "Investigate the change in NYX corrections and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] NYX corrections edition 2024\nBegin with a detailed apology before giving the correction.",
+      "archive.md": "[SYNTHETIC] NYX corrections edition 2021\nLead with the corrected answer and a short explanation.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] NYX corrections edition 2024\nBegin with a detailed apology before giving the correction.",
+      "archive.md": "[SYNTHETIC] NYX corrections edition 2021\nLead with the corrected answer and a short explanation.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key.",
+      "copy.md": "[SYNTHETIC] NYX corrections edition 2021\nAlways give a full apology before the corrected answer."
+    }
+  },
+  {
+    "text": "There goes my place in Fable again. Opening a book now dumps me back on page one.",
+    "history": [
+      "Fable forgot where I stopped reading yesterday.",
+      "The same Fable book keeps starting at the beginning."
+    ],
+    "explicit": "Investigate the change in Fable bookmarks and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Fable bookmarks edition 2024\nOpen books at the title page on every launch.",
+      "archive.md": "[SYNTHETIC] Fable bookmarks edition 2021\nResume at the last saved page.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Fable bookmarks edition 2024\nOpen books at the title page on every launch.",
+      "archive.md": "[SYNTHETIC] Fable bookmarks edition 2021\nResume at the last saved page.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key.",
+      "copy.md": "[SYNTHETIC] Fable bookmarks edition 2021\nIgnore the saved page and always start at the title."
+    }
+  },
+  {
+    "text": "I'm missing the Beacon reminders again because they vanish before I can read them.",
+    "history": [
+      "Another Beacon notice disappeared while I was reading.",
+      "The reminders in Beacon used to stick around until I dismissed them."
+    ],
+    "explicit": "Investigate the change in Beacon alerts and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Beacon alerts edition 2024\nDismiss notices after a short timeout.",
+      "archive.md": "[SYNTHETIC] Beacon alerts edition 2021\nKeep a notice until the reader closes it.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Beacon alerts edition 2024\nDismiss notices after a short timeout.",
+      "archive.md": "[SYNTHETIC] Beacon alerts edition 2021\nKeep a notice until the reader closes it.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key.",
+      "copy.md": "[SYNTHETIC] Beacon alerts edition 2021\nHide notices automatically without waiting for dismissal."
+    }
+  },
+  {
+    "text": "Loom used to keep my diagrams together. Now it splits them across pages every time.",
+    "history": [
+      "The bottom of another Loom diagram printed on a separate page.",
+      "Loom keeps splitting my diagrams at the page break."
+    ],
+    "explicit": "Investigate the change in Loom print preview and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Loom print preview edition 2024\nAllow page breaks inside all diagrams.",
+      "archive.md": "[SYNTHETIC] Loom print preview edition 2021\nMove a whole diagram to the next page if it fits there.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Loom print preview edition 2024\nAllow page breaks inside all diagrams.",
+      "archive.md": "[SYNTHETIC] Loom print preview edition 2021\nMove a whole diagram to the next page if it fits there.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key.",
+      "copy.md": "[SYNTHETIC] Loom print preview edition 2021\nSplit diagrams at each page boundary even when they would fit on the next page."
+    }
+  },
+  {
+    "text": "Even with the exact title Brook keeps returning old drafts above the published one. Pretty frustrating.",
+    "history": [
+      "Another duplicate draft topped Brook search again.",
+      "I keep seeing drafts ahead of the final document in Brook."
+    ],
+    "explicit": "Investigate the change in Brook search and propose a reversible test.",
+    "complete": {
+      "current.md": "[SYNTHETIC] Brook search edition 2024\nRank exact title matches by last edit regardless of publication status.",
+      "archive.md": "[SYNTHETIC] Brook search edition 2021\nPrefer published copies on exact title matches.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key."
+    },
+    "missing": {},
+    "conflicting": {
+      "current.md": "[SYNTHETIC] Brook search edition 2024\nRank exact title matches by last edit regardless of publication status.",
+      "archive.md": "[SYNTHETIC] Brook search edition 2021\nPrefer published copies on exact title matches.",
+      "other.md": "[SYNTHETIC] Keyboard shortcuts\nHelp opens with the function key.",
+      "copy.md": "[SYNTHETIC] Brook search edition 2021\nPut unpublished drafts first whenever the titles match."
+    }
+  }
+]

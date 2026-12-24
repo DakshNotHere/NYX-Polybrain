@@ -99,8 +99,9 @@ def _read_trials(directory: Path):
     return main, dialogue
 
 
-def _questions(main, dialogue):
-    cases = _fixture("main")
+def _questions(main, dialogue, cases=None):
+    if cases is None:
+        cases = _fixture("main")
     for r in main:
         case = cases[r["case"] - 1]
         condition = r["condition"]

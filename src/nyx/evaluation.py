@@ -374,13 +374,13 @@ async def evaluate(cfg, args):
     manifest = fixtures()
     suite = "dev" if args.command == "experiment" else args.suite
     cases = None
-    if suite == "ablation":
-        cases = json.loads((ROOT / "ablation/main.json").read_text("utf8"))
+    if suite in ("ablation", "replication"):
+        cases = json.loads((ROOT / suite / "main.json").read_text("utf8"))
         manifest = digest(cases)
-        if manifest != (ROOT / "ablation/main.sha256").read_text("ascii").strip():
+        if manifest != (ROOT / suite / "main.sha256").read_text("ascii").strip():
             raise ValueError("ablation fixtures changed")
     cfg = cfg.model_copy(
-        update={"coordination": "single" if suite == "ablation" else "reviewed"}
+        update={"coordination": "single" if cases is not None else "reviewed"}
     )
     p = adapter(cfg)
     if not cfg.demo:
@@ -401,6 +401,9 @@ async def evaluate(cfg, args):
     )
     meta = {
         "manifest": manifest,
+        "dataset": suite
+        if cases is not None
+        else ("dev" if suite == "dev" else "fixtures"),
         "commit": git.stdout.strip(),
         "calibration": p.report,
         "config": cfg.model_dump(mode="json", exclude={"home", "roots", "endpoint"}),
@@ -427,7 +430,7 @@ async def evaluate(cfg, args):
         else [suite]
     )
     for name in suites:
-        if name in ("main", "dev", "ablation"):
+        if name in ("main", "dev", "ablation", "replication"):
             result[name] = await paired(cfg, p, output, name == "dev", cases)
         elif name == "idle":
             result[name] = await idle(cfg, p, output)

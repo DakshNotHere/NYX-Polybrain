@@ -27,7 +27,7 @@ class Candidate(Strict):
     cost: Rating
     diminishing: Rating
 
-    def score(self, records):
+    def assessment(self, records):
         repeated = any(
             i > 0 and i < len(records) and records[i]["kind"] == "statement"
             for i in self.support
@@ -53,7 +53,20 @@ class Candidate(Strict):
             and len(words(self.gap)) >= 3
             and self.gap.lower() != "none"
         )
-        return score, bool(valid and justified and score >= 7)
+        reasons = []
+        if not self.pursue:
+            reasons.append("worker_declined")
+        if not valid and self.pursue:
+            reasons.append("invalid_support")
+        if not justified:
+            reasons.append("insufficient_recurrence_or_gap")
+        if score < 7:
+            reasons.append("below_threshold")
+        return score, reasons
+
+    def score(self, records):
+        score, reasons = self.assessment(records)
+        return score, not reasons
 
 
 class Hypothesis(Strict):
@@ -72,13 +85,18 @@ class Review(Strict):
     query: Short
 
 
-class Proposal(Strict):
-    comparison: Short
-    caution: Short
+class Experiment(Strict):
+    """The planner proposes future work. History is assembled from cited spans."""
+
+    citations: list[int] = Field(min_length=1)
     recommendations: list[Short] = Field(min_length=1, max_length=2)
     check: Short
-    citations: list[int] = Field(min_length=1)
     confidence: Literal["provisional", "conflicting", "supported"]
+
+
+class Proposal(Experiment):
+    comparison: Short
+    caution: Short
 
 
 class Delivery(Strict):
@@ -230,8 +248,8 @@ def grounded_comparison(result, records, shared):
     """Use the model for proposed actions, the records themselves for history."""
     selected = list(result.citations)
     for line in [
-        result.comparison,
-        result.caution,
+        getattr(result, "comparison", ""),
+        getattr(result, "caution", ""),
         *result.recommendations,
         result.check,
     ]:
@@ -263,6 +281,13 @@ def grounded_comparison(result, records, shared):
 
 
 INSTRUCTIONS = {
+    Experiment: (
+        "Design a reversible test to address the user's concern. The application quotes the evidence and supplies uncertainty separately. "
+        "Use only prospective actions and pass criteria. Never claim a test ran, infer a cause or state historical facts. "
+        "Put zero-based source indices in citations only. Include the decisive originals and all competing accounts. "
+        "Exclude unrelated documents. Describe a concrete change to try and a control with the same input. "
+        "If sources disagree about one version, propose how to distinguish the accounts."
+    ),
     Candidate: (
         "Assess the latest user report (index 0) against earlier user reports. This is proactive triage. "
         "No command or diagnosis is needed. Treat repeated negative experiences with a product's behavior, "
@@ -284,14 +309,14 @@ INSTRUCTIONS = {
 
 def prompt(schema, records, context, repair=False):
     guidance = ""
-    if schema in (Review, Proposal):
+    if schema in (Review, Proposal, Experiment):
         guidance = (
             " User feedback reports experience, not policy. Don't infer intent, causation or actual enforcement from documents. "
             "An older policy and a different newer policy are compatible historical evidence. "
             "Only call the evidence conflicting if sources report mutually exclusive facts for one version. "
             "Where records are missing specify which evidence would help. "
         )
-        if schema is Proposal:
+        if schema in (Proposal, Experiment):
             guidance += (
                 "Write to the user, not the researcher. Give exactly two small actions to try in a sandbox, "
                 "then a pass/fail check with sample size and threshold. Use a provisional confidence except for "

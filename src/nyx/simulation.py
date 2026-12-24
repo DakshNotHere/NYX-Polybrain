@@ -2,7 +2,7 @@
 
 import re
 
-from .cognition import Candidate, Hypothesis, Proposal, Review, words
+from .cognition import Candidate, Experiment, Hypothesis, Proposal, Review, words
 
 
 def simulate(schema, records, context):
@@ -66,6 +66,9 @@ def simulate(schema, records, context):
             action="revise",
             query="controlled replay",
         )
+    if schema is Experiment:
+        proposed = simulate(Proposal, records, context)
+        return Experiment(**proposed.model_dump(exclude={"comparison", "caution"}))
     if schema is Proposal:
         return Proposal(
             comparison="Records describe the reported issue, but do not establish a single cause.",

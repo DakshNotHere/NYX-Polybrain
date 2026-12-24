@@ -9,6 +9,7 @@ from .core import digest, encode
 from .review import (
     ARMS,
     CONDITIONS,
+    FIXTURES,
     HTML,
     VOICE,
     _load,
@@ -41,7 +42,17 @@ def sample(rows):
 def prepare(directory):
     rows, _ = _read_trials(directory)
     pairs = sample(rows)
-    original = dict(_questions(rows, {}))
+    cases = None
+    if (directory / "run.json").is_file():
+        meta = _load(directory / "run.json")
+        if meta.get("config", {}).get("coordination") == "single":
+            dataset = meta.get("dataset", "ablation")
+            if dataset not in ("ablation", "replication"):
+                raise ValueError("unrecognized dataset")
+            cases = _load(FIXTURES / dataset / "main.json")
+            if digest(cases) != meta["manifest"]:
+                raise ValueError("wrong fixture digest")
+    original = dict(_questions(rows, {}, cases))
     fingerprint = digest([rows, pairs, original])
     key_path = directory / "short-key.json"
     if not key_path.exists():

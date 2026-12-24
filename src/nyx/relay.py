@@ -5,6 +5,7 @@ import re
 
 from .cognition import (
     Candidate,
+    Experiment,
     Hypothesis,
     Proposal,
     Review,
@@ -269,12 +270,16 @@ class Relay:
 
     async def reason(self, t, schema, role, records, context):
         fake = None
+        if schema is Proposal:
+            schema = Experiment
         if self.cfg.demo:
             from .simulation import simulate
 
             fake = simulate(schema, records, context).model_dump_json()
         request = prompt(schema, records, context, t["errors"] > 0)
-        return await self.rt.infer(t, role, request, fake, schema, maximum=550)
+        return await self.rt.infer(
+            t, role, request, fake, schema, maximum=550, record_count=len(records)
+        )
 
     async def scan(self, t):
         s = self.s
@@ -305,7 +310,9 @@ class Relay:
             records,
             {"scope": "read-only local project research"},
         )
-        score, ok = candidate.score(records)
+        score, reasons = candidate.assessment(records)
+        ok = not reasons
+        goal = None
         with s.tx():
             refs = [
                 records[i]["id"] for i in candidate.support if 0 <= i < len(records)
@@ -313,7 +320,7 @@ class Relay:
             if ok:
                 for ref in refs:
                     self.mem.read(ref)
-                self.create(
+                goal = self.create(
                     candidate.topic,
                     candidate.objective,
                     candidate.reason,
@@ -322,7 +329,15 @@ class Relay:
                     candidate.finish,
                     min(10, score),
                 )
-            s.event("selection", score=score, accepted=ok, task=t["id"])
+            s.event(
+                "selection",
+                score=score,
+                threshold=7,
+                accepted=ok,
+                reasons=reasons,
+                intention=goal,
+                task=t["id"],
+            )
             s.finish(t, "candidate" if ok else "declined", refs)
 
     def tool(self, t, request):
@@ -598,14 +613,15 @@ class Relay:
                 # Only literal verified observations can carry the stronger label.
                 if confidence == "supported" and not any(
                     known[i]["kind"] in ("verified", "observation")
-                    and result.comparison.strip() == known[i]["text"].strip()
+                    and getattr(result, "comparison", "").strip()
+                    == known[i]["text"].strip()
                     for i in refs
                 ):
                     confidence = "provisional"
                 claim = re.sub(
                     r"(?i)\b(?:records?|sources?|citations?)\s*#?\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+)\d+)*",
                     "",
-                    result.comparison,
+                    getattr(result, "comparison", ""),
                 )
                 numbers = set(re.findall(r"\b\d+(?:\.\d+)?%?", claim))
                 observed = set(
