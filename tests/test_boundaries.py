@@ -168,3 +168,42 @@ async def test_length_repair(rt, recover):
     assert result["status"] == ("final" if recover else "failed")
     assert "partial" not in result["text"]
     assert rt.s.rows("select * from runs where error='output_limit'")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Keep it short.",
+        "Can you try that again?",
+        "Write a story about a lost key.",
+        "I used to live in Paris.",
+    ],
+)
+def test_requests_and_small_talk_are_not_complaints(text):
+    from nyx.cognition import feedback_report
+
+    assert not feedback_report(text)
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "The recent update is known for slow navigation.",
+        "Try running a command in a terminal.",
+        "I’ll change the navigation today.",
+    ],
+)
+async def test_no_unrequested_operations_in_feedback(rt, draft):
+    original = rt.provider.generate
+
+    async def generate(*args, **kwargs):
+        if kwargs["role"] == "conversation":
+            assert kwargs["on_delta"] is None
+            kwargs["simulated"] = draft
+        return await original(*args, **kwargs)
+
+    rt.provider.generate = generate
+    await rt.start()
+    reply = await turn(rt, "The slow navigation is getting worse.")
+    assert reply["status"] == "final" and draft not in reply["text"]
+    assert rt.s.rows("select 1 from events where type='selection'")

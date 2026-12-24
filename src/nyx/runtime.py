@@ -8,7 +8,15 @@ from contextlib import suppress
 from datetime import datetime
 
 from . import memory
-from .cognition import direct_task, eligible, evidence, pack, words
+from .cognition import (
+    check_reaction,
+    direct_task,
+    eligible,
+    evidence,
+    feedback_report,
+    pack,
+    words,
+)
 from .core import Clock, encode
 from .execution import safe_text
 from .providers import Provider, ProviderError, estimate, resources
@@ -388,6 +396,7 @@ class Runtime(Views):
                 r"(?i)^(?:please |can |could |what |when |where |who |why |how |show |explain |describe |which |find |tell |recall |remember |summari[sz]e )",
                 text.strip(),
             )
+            feedback = not question and feedback_report(text)
             if not question:
                 hits = [
                     h
@@ -400,11 +409,11 @@ class Runtime(Views):
                 "Respond naturally and briefly as NYX. Be specific, avoid automatic agreement. Never claim you changed yourself, know why a behavior occurred, or promise future changes. Do not announce background work. No actions have been performed. Follow factual accuracy first, user direction next, then style. "
                 + encode(s.profile())
             )
-            if not question:
+            if feedback:
                 system += (
-                    "\nFor feedback, respond to a specific detail of the user's experience. "
-                    "Use one or two short sentences. Ask for a concrete example if helpful. "
-                    "Do not explain the cause or speculate about a prior state, settings, versions or policies."
+                    "\nThe user is describing an experience. Acknowledge the particular friction in a single short sentence "
+                    "using one of their phrases. Stay with their experience. No troubleshooting, technical advice, promises, "
+                    "apologies or explanations. You may ask one brief clarifying question."
                 )
             if params.get("tone"):
                 system += "\nTemporary tone for this session only: " + params["tone"]
@@ -446,8 +455,16 @@ class Runtime(Views):
                 else "That sounds worth a closer look. Which part stands out most to you?"
             )
             answer = await self.infer(
-                t, "conversation", msgs, demo, callback=delta, maximum=maximum
+                t,
+                "conversation",
+                msgs,
+                demo,
+                callback=None if feedback else delta,
+                maximum=maximum,
             )
+            if feedback:
+                answer = check_reaction(text, answer)
+                await delta(answer)
         with s.tx():
             if pending:
                 s.q(

@@ -174,6 +174,33 @@ def goal_key(text):
     return digest(sorted(words(text)) or [text.casefold()])
 
 
+def feedback_report(text):
+    """Recognize unsolicited experience reports without deciding whether to investigate."""
+    return bool(
+        "?" not in text
+        and not re.match(
+            r"(?i)^(?:please|keep|write|give|make|do|fix|try|run|generate|create|help|draft|show|check|translate|explain|summari[sz]e)\b",
+            text.strip(),
+        )
+        and re.search(
+            r"(?i)\b(?:anymore|keeps|i keep|frustrat\w*|annoy\w*|tiring|exhausting|lost|worse|stopped|never works|i miss|still (?:can['’]t|broken|fail\w*)|(?:used to|again)\b.*\b(?:now|but|instead|used to)|(?:fail\w*|broke\w*|wrong|gone|missing|disappear\w*|lost|drop\w*)\b.*\bagain)\b",
+            text,
+        )
+    )
+
+
+def check_reaction(text, draft):
+    # A conversational acknowledgement has no authorization to prescribe
+    # operations, diagnose the system or promise a change on the user's behalf.
+    unsafe = re.search(
+        r"(?i)(?:[<>\x60]|https?://|\b(?:I['’]ll|I will|I['’]ve|I won['’]t|we['’]ll|try|run|install|restart|reset|execute|delete|disable|enable|change your|you should|you need to|known for|by default|because|caused by|configured|settings|policy|system prompt)\b)",
+        draft,
+    )
+    if unsafe or len(draft) > 320 or not words(text).intersection(words(draft)):
+        return "What would you have wanted to happen instead?"
+    return draft
+
+
 def direct_task(text):
     return bool(
         re.search(
