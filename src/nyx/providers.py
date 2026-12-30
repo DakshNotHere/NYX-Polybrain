@@ -1026,6 +1026,46 @@ class Provider:
         )
         return {"passed": passed, "overlaps": overlaps, "idle": idle, "loaded": loaded}
 
+    async def shed_idle(self) -> list[str]:
+        """Reclaim idle worker caches first. Never queue behind a live decode."""
+        released: list[str] = []
+        if not self.serial or self.demo or not self.runners or self.quarantined:
+            return released
+        for name in reversed(self.runners):
+            locks = self.admission(name)
+            if any(lock.locked() for lock in locks):
+                continue
+            async with AsyncExitStack() as stack:
+                for lock in locks:
+                    await stack.enter_async_context(lock)
+                try:
+                    if await self.expire_locked(name):
+                        released.append(name)
+                except ProviderError:
+                    continue
+        return released
+
+    async def expire_locked(self, name: str) -> bool:
+        """Drop a dedicated runner and its prefix cache between leases."""
+        if (
+            self.demo
+            or not self.serial
+            or self.quarantined
+            or name not in self.models
+            or not all(lock.locked() for lock in self.admission(name))
+            or not self._report
+            or name not in self._report.models
+        ):
+            return False
+        resident = await self._resident(name)
+        if not resident or resident.get("digest") != self._report.models[name].digest:
+            return False
+        reply = await self._metadata(
+            "/api/chat",
+            {"model": name, "stream": False, "messages": [], "keep_alive": 0},
+        )
+        return reply.get("done") is True and reply.get("done_reason") == "unload"
+
     async def _resident(self, name: str) -> dict | None:
         try:
             loaded = _items((await self._metadata("/api/ps")).get("models"))

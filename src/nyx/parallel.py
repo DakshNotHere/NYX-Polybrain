@@ -54,6 +54,47 @@ def passed(samples):
     )
 
 
+def statistics(rows):
+    """Warm observations and reload costs stay separate, including on failures."""
+    if not rows:
+        return {"pairs": 0}
+
+    def p95(key):
+        return sorted(r[key] for r in rows)[math.ceil(0.95 * len(rows)) - 1]
+
+    idle, busy = p95("idle"), p95("first")
+    maintenance = [r["maintenance"] for r in rows if r.get("maintenance")]
+    calls = [
+        call
+        for row in rows
+        for call in [row.get("idle_usage"), *row.get("usage", [])]
+        if call
+    ]
+    calls.extend(item["usage"] for item in maintenance)
+    return {
+        "pairs": len(rows),
+        "idle_p95": idle,
+        "loaded_p95": busy,
+        "latency_ratio": busy / idle if idle else None,
+        "warm_latency_gate": bool(idle and busy <= min(4, 1.5 * idle))
+        if len(rows) >= 50
+        else None,
+        "peak_ram_percent": max(r["ram"] for r in rows),
+        "cache_reloads": len(maintenance),
+        "reload_seconds": sum(r["seconds"] for r in maintenance),
+        "measured_input_tokens": sum(r["input_tokens"] for r in calls),
+        "measured_output_tokens": sum(r["output_tokens"] for r in calls),
+        "server_overlap_pairs": sum(
+            1
+            for row in rows
+            if row.get("server")
+            and row["server"]["seconds"] >= 0.05
+            and row["server"]["switches"] >= 4
+            and min(row["server"]["chunks"]) >= 5
+        ),
+    }
+
+
 def candidates(p):
     models = p.report.get("models", {})
     if not p.serial or not p.dynamic or p.demo or p.max_runners < 2 or not p.models:
@@ -68,7 +109,9 @@ def candidates(p):
 
 
 def qualified(samples, count):
-    if not passed(samples):
+    if not passed(samples) or (
+        len(samples) >= 50 and statistics(samples)["warm_latency_gate"] is not True
+    ):
         return False
 
     def evidence(row):
@@ -118,7 +161,15 @@ def restore(p, home: Path):
         ):
             p.pair = tuple(group[:2])
             p.extra = tuple(group[2:])
-    except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError):
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        OverflowError,
+        AttributeError,
+    ):
         pass
 
 
@@ -136,7 +187,7 @@ async def trial(p, group, repeats):
         lengths.append(probe.output_tokens)
     # Separate the cost of restoring an evicted speaker from warm samples.
     warm = await p._chat(group[0], messages, 256)
-    samples = []
+    samples: list[dict] = []
 
     def prompt(index):
         # Distinct, equal-length prefixes prevent measuring an exact KV-cache hit.
@@ -150,6 +201,21 @@ async def trial(p, group, repeats):
         ]
 
     for repeat in range(repeats):
+        # Distinct prefixes can grow the dedicated runner's host-side cache
+        # even when all weights are GPU-resident. Reclaim between trials,
+        # never during a measured request. Keep cold costs in the report.
+        maintenance = None
+        if samples and samples[-1]["ram"] >= 82:
+            started = time.perf_counter()
+            released = await p.expire_locked(group[0])
+            if released:
+                cold = await p._chat(group[0], messages, 256)
+                maintenance = {
+                    "seconds": time.perf_counter() - started,
+                    "usage": cold.model_dump(exclude={"text"}),
+                }
+            if (resources()["ram_percent"] or 100) >= 85:
+                break
         idle = await p._chat(group[0], prompt(2 * repeat), 256)
         foreground = prompt(2 * repeat + 1)
         ready = [asyncio.Event() for _ in group]
@@ -197,6 +263,7 @@ async def trial(p, group, repeats):
                 **group_metrics(times),
                 "server": server_metrics(clocks, [len(r) for r in times]),
                 "idle": idle.first_seconds,
+                "maintenance": maintenance,
                 "arrival_fraction": fraction,
                 "idle_usage": idle.model_dump(exclude={"text"}),
                 "warmup": warm.first_seconds,
@@ -231,7 +298,14 @@ async def measure(p, repeats=5):
             proposed = [*group, worker]
             rows = await trial(p, proposed, repeats)
             ok = len(rows) == repeats and qualified(rows, len(proposed))
-            attempts.append({"runners": proposed, "samples": rows, "passed": ok})
+            attempts.append(
+                {
+                    "runners": proposed,
+                    "samples": rows,
+                    "passed": ok,
+                    "summary": statistics(rows),
+                }
+            )
             if ok:
                 group, samples = proposed, rows
     return {

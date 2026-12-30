@@ -1,0 +1,1395 @@
+{
+  "models": [
+    "qwen3.5:4b",
+    "qwen3:14b"
+  ],
+  "platform": "Windows RTX 5080",
+  "ollama": "0.40.26",
+  "context": {
+    "qwen3.5:4b": 4096,
+    "qwen3:14b": 4096
+  },
+  "gpu_layers": {
+    "qwen3.5:4b": null,
+    "qwen3:14b": 27
+  },
+  "kv_cache": "q8_0",
+  "summary": {
+    "pairs": 50,
+    "idle_p95": 0.3072881000007328,
+    "loaded_p95": 0.15438710000034916,
+    "latency_ratio": 0.5024180890831145,
+    "warm_latency_gate": true,
+    "peak_ram_percent": 83.8,
+    "cache_reloads": 8,
+    "reload_seconds": 35.95907669999997,
+    "measured_input_tokens": 23082,
+    "measured_output_tokens": 17538,
+    "server_overlap_pairs": 50
+  },
+  "without_reloads": {
+    "pairs": 42,
+    "idle_p95": 0.10984180000014021,
+    "loaded_p95": 0.1534563999994134,
+    "latency_ratio": 1.3970674187715197,
+    "warm_latency_gate": null,
+    "peak_ram_percent": 83.8,
+    "cache_reloads": 0,
+    "reload_seconds": 0,
+    "measured_input_tokens": 19194,
+    "measured_output_tokens": 13986,
+    "server_overlap_pairs": 42
+  },
+  "samples": [
+    {
+      "seconds": 0.76764,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.4902233000002525,
+      "first": 0.12040770000021439,
+      "arrival_fraction": 0.0,
+      "ram": 74.5,
+      "server": {
+        "seconds": 0.77464,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.1858099999999467,
+      "busy_total": 0.8970675000000483,
+      "worker_total": 8.168239500000709
+    },
+    {
+      "seconds": 0.77023,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.07585329999983514,
+      "first": 0.11784330000045884,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 74.8,
+      "server": {
+        "seconds": 0.77162,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7415970000001835,
+      "busy_total": 0.8969532999999501,
+      "worker_total": 8.057578199999625
+    },
+    {
+      "seconds": 0.78176,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08180489999995189,
+      "first": 0.10931609999988723,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 75.3,
+      "server": {
+        "seconds": 0.78267,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.750619800000095,
+      "busy_total": 0.9000942000002397,
+      "worker_total": 8.01030079999964
+    },
+    {
+      "seconds": 0.77495,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.07899429999997665,
+      "first": 0.1073378999999477,
+      "arrival_fraction": 0.5,
+      "ram": 75.9,
+      "server": {
+        "seconds": 0.7758,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.752488699999958,
+      "busy_total": 0.8906731000006403,
+      "worker_total": 8.002725600000304
+    },
+    {
+      "seconds": 0.80057,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08030650000000605,
+      "first": 0.13175279999995837,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 76.6,
+      "server": {
+        "seconds": 0.80175,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7485663000006753,
+      "busy_total": 0.9407342999993489,
+      "worker_total": 8.084617900000012
+    },
+    {
+      "seconds": 0.77078,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.083614199999829,
+      "first": 0.11177580000003218,
+      "arrival_fraction": 0.0,
+      "ram": 77.4,
+      "server": {
+        "seconds": 0.77259,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7572683999997025,
+      "busy_total": 0.8915911000003689,
+      "worker_total": 8.178083600000718
+    },
+    {
+      "seconds": 0.77844,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.0863048000001072,
+      "first": 0.1335398000001078,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 78.2,
+      "server": {
+        "seconds": 0.77966,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7715484000000288,
+      "busy_total": 0.9211107000000993,
+      "worker_total": 8.143368199999713
+    },
+    {
+      "seconds": 0.77651,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08261200000015378,
+      "first": 0.1096813000003749,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 78.8,
+      "server": {
+        "seconds": 0.77704,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.761779800000113,
+      "busy_total": 0.8950426000001244,
+      "worker_total": 8.090479000000414
+    },
+    {
+      "seconds": 0.8224,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08327639999970415,
+      "first": 0.14042190000054688,
+      "arrival_fraction": 0.5,
+      "ram": 79.5,
+      "server": {
+        "seconds": 0.82339,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.767951599999833,
+      "busy_total": 0.9722584000001007,
+      "worker_total": 8.238410400000248
+    },
+    {
+      "seconds": 0.89287,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08773440000004484,
+      "first": 0.1204795000003287,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 80.2,
+      "server": {
+        "seconds": 0.89317,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7947836000003008,
+      "busy_total": 1.0229128000000856,
+      "worker_total": 8.666154200000165
+    },
+    {
+      "seconds": 0.77514,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09548200000062934,
+      "first": 0.12974659999963478,
+      "arrival_fraction": 0.0,
+      "ram": 80.8,
+      "server": {
+        "seconds": 0.77606,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.8145296000002418,
+      "busy_total": 0.9137376999997286,
+      "worker_total": 8.279788099999678
+    },
+    {
+      "seconds": 0.7946,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08376959999986866,
+      "first": 0.11814499999945838,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 81.7,
+      "server": {
+        "seconds": 0.79509,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7838952000001882,
+      "busy_total": 0.922208199999659,
+      "worker_total": 8.305224400000043
+    },
+    {
+      "seconds": 0.80612,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08162009999978181,
+      "first": 0.11101269999926444,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 82.3,
+      "server": {
+        "seconds": 0.80654,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7886704000002283,
+      "busy_total": 0.9263589999991382,
+      "worker_total": 8.260197999999946
+    },
+    {
+      "seconds": 0.80905,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08904009999969276,
+      "first": 0.13319159999991825,
+      "arrival_fraction": 0.5,
+      "ram": 74.5,
+      "server": {
+        "seconds": 0.81028,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 4.499821999999767,
+      "idle_total": 0.807366600000023,
+      "busy_total": 0.9504745999993247,
+      "worker_total": 8.310220700000173
+    },
+    {
+      "seconds": 0.78392,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08422169999994367,
+      "first": 0.1155177000000549,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 74.9,
+      "server": {
+        "seconds": 0.78417,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7853490000006786,
+      "busy_total": 0.9189133999998376,
+      "worker_total": 8.289986800000406
+    },
+    {
+      "seconds": 0.8023,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08748029999969731,
+      "first": 0.13370430000031774,
+      "arrival_fraction": 0.0,
+      "ram": 76.0,
+      "server": {
+        "seconds": 0.80364,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7949222999995982,
+      "busy_total": 0.9445015000001149,
+      "worker_total": 8.485049799999615
+    },
+    {
+      "seconds": 0.92521,
+      "switches": 14,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08840349999991304,
+      "first": 0.12607680000019172,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 76.5,
+      "server": {
+        "seconds": 0.92596,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 14,
+        "pair_switches": [
+          14
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.8358721999993577,
+      "busy_total": 1.0608891000001677,
+      "worker_total": 8.312560599999415
+    },
+    {
+      "seconds": 0.81914,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08322769999995216,
+      "first": 0.13066560000061145,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 79.3,
+      "server": {
+        "seconds": 0.81964,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.7885766999997941,
+      "busy_total": 0.9570400000002337,
+      "worker_total": 8.58209530000022
+    },
+    {
+      "seconds": 0.96773,
+      "switches": 8,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09296039999935601,
+      "first": 0.17561970000042493,
+      "arrival_fraction": 0.5,
+      "ram": 83.7,
+      "server": {
+        "seconds": 0.96847,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 8,
+        "pair_switches": [
+          8
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.8067111999998815,
+      "busy_total": 1.1553948000000673,
+      "worker_total": 10.37623960000019
+    },
+    {
+      "seconds": 0.96644,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.10237579999920854,
+      "first": 0.12879530000009254,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 79.3,
+      "server": {
+        "seconds": 0.96799,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 7.7329233999998905,
+      "idle_total": 0.9741102999996656,
+      "busy_total": 1.1057629999995697,
+      "worker_total": 9.07716789999995
+    },
+    {
+      "seconds": 0.93938,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08645139999953244,
+      "first": 0.12183029999960127,
+      "arrival_fraction": 0.0,
+      "ram": 79.2,
+      "server": {
+        "seconds": 0.9408,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9198389999992287,
+      "busy_total": 1.0698523999999452,
+      "worker_total": 9.11252500000046
+    },
+    {
+      "seconds": 0.97399,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08011799999985669,
+      "first": 0.10991219999959867,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 79.9,
+      "server": {
+        "seconds": 0.97404,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.927201999999852,
+      "busy_total": 1.0947160999994594,
+      "worker_total": 9.037601099999847
+    },
+    {
+      "seconds": 0.956,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08208259999992151,
+      "first": 0.13288190000002942,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 80.6,
+      "server": {
+        "seconds": 0.956,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9288402000001952,
+      "busy_total": 1.099577699999827,
+      "worker_total": 9.17771730000004
+    },
+    {
+      "seconds": 0.96401,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08278030000019498,
+      "first": 0.10813229999985197,
+      "arrival_fraction": 0.5,
+      "ram": 81.6,
+      "server": {
+        "seconds": 0.96436,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9179017000005842,
+      "busy_total": 1.0810529999998835,
+      "worker_total": 9.306344599999647
+    },
+    {
+      "seconds": 0.96254,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08804379999946832,
+      "first": 0.13498100000015256,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 82.3,
+      "server": {
+        "seconds": 0.96244,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9363069000000905,
+      "busy_total": 1.108973500000502,
+      "worker_total": 9.176863900000171
+    },
+    {
+      "seconds": 0.95158,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09410200000002078,
+      "first": 0.11378289999993285,
+      "arrival_fraction": 0.0,
+      "ram": 73.0,
+      "server": {
+        "seconds": 0.95248,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 2.968054399999346,
+      "idle_total": 0.9739311000002999,
+      "busy_total": 1.075958299999911,
+      "worker_total": 9.448449199999231
+    },
+    {
+      "seconds": 0.93577,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08387909999964904,
+      "first": 0.12588860000050772,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 76.5,
+      "server": {
+        "seconds": 0.93675,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9591060000002471,
+      "busy_total": 1.07075260000056,
+      "worker_total": 9.142849099999694
+    },
+    {
+      "seconds": 0.84589,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.0940656000002491,
+      "first": 0.1245069999995394,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 78.7,
+      "server": {
+        "seconds": 0.84696,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9772732999999789,
+      "busy_total": 0.9817063999998936,
+      "worker_total": 9.848941700000069
+    },
+    {
+      "seconds": 1.06199,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.10984180000014021,
+      "first": 0.14572950000001583,
+      "arrival_fraction": 0.5,
+      "ram": 78.9,
+      "server": {
+        "seconds": 1.06353,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.2297668999999587,
+      "busy_total": 1.2197544000000562,
+      "worker_total": 10.03351500000008
+    },
+    {
+      "seconds": 1.14502,
+      "switches": 8,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.11368769999990036,
+      "first": 0.15438710000034916,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 83.8,
+      "server": {
+        "seconds": 1.14665,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 8,
+        "pair_switches": [
+          8
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.122409300000072,
+      "busy_total": 1.3128692000000228,
+      "worker_total": 10.798501999999644
+    },
+    {
+      "seconds": 1.10358,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.1102459000003364,
+      "first": 0.1618057999994562,
+      "arrival_fraction": 0.0,
+      "ram": 80.8,
+      "server": {
+        "seconds": 1.10718,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 4.040971000000354,
+      "idle_total": 1.158766800000194,
+      "busy_total": 1.2789972999999009,
+      "worker_total": 9.945553599999585
+    },
+    {
+      "seconds": 1.02875,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08537230000001728,
+      "first": 0.1435481999997137,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 81.4,
+      "server": {
+        "seconds": 1.02855,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9861049000001003,
+      "busy_total": 1.1836714000000939,
+      "worker_total": 9.30695680000008
+    },
+    {
+      "seconds": 0.93706,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.0821897000005265,
+      "first": 0.12177169999995385,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 82.0,
+      "server": {
+        "seconds": 0.93841,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.8643584999999803,
+      "busy_total": 1.0695680999997421,
+      "worker_total": 9.079304400000183
+    },
+    {
+      "seconds": 0.96094,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09427030000006198,
+      "first": 0.1456316000003426,
+      "arrival_fraction": 0.5,
+      "ram": 80.7,
+      "server": {
+        "seconds": 0.96232,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 2.9224660999998378,
+      "idle_total": 0.9523748999999953,
+      "busy_total": 1.117258999999649,
+      "worker_total": 9.221612899999855
+    },
+    {
+      "seconds": 0.97682,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08281880000049568,
+      "first": 0.10599720000027446,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 81.4,
+      "server": {
+        "seconds": 0.97686,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9713809000004403,
+      "busy_total": 1.0935796000003393,
+      "worker_total": 9.314566000000013
+    },
+    {
+      "seconds": 0.94943,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08304140000018378,
+      "first": 0.14090029999988474,
+      "arrival_fraction": 0.0,
+      "ram": 82.0,
+      "server": {
+        "seconds": 0.95026,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9544556000000739,
+      "busy_total": 1.102395500000057,
+      "worker_total": 9.22718149999946
+    },
+    {
+      "seconds": 0.94742,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.3072881000007328,
+      "first": 0.13682330000028742,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 80.5,
+      "server": {
+        "seconds": 0.94721,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 7.6940881000000445,
+      "idle_total": 1.1505243000001428,
+      "busy_total": 1.0957918000003701,
+      "worker_total": 9.357831099999203
+    },
+    {
+      "seconds": 0.94587,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08383140000023559,
+      "first": 0.13720349999948667,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 81.0,
+      "server": {
+        "seconds": 0.94617,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.0218296000002738,
+      "busy_total": 1.0962600999991992,
+      "worker_total": 9.24082559999988
+    },
+    {
+      "seconds": 0.96772,
+      "switches": 12,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09407409999948868,
+      "first": 0.10263020000002143,
+      "arrival_fraction": 0.5,
+      "ram": 81.8,
+      "server": {
+        "seconds": 0.96754,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 12,
+        "pair_switches": [
+          12
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9243458999999348,
+      "busy_total": 1.0806695999999647,
+      "worker_total": 9.24332989999948
+    },
+    {
+      "seconds": 0.94697,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08800929999961227,
+      "first": 0.1534563999994134,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 82.8,
+      "server": {
+        "seconds": 0.94933,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.965578800000003,
+      "busy_total": 1.1104026000002705,
+      "worker_total": 9.255935700000009
+    },
+    {
+      "seconds": 0.93117,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.0953932000002169,
+      "first": 0.1305739999997968,
+      "arrival_fraction": 0.0,
+      "ram": 80.7,
+      "server": {
+        "seconds": 0.93141,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 2.9389505000008285,
+      "idle_total": 0.9294046000004528,
+      "busy_total": 1.075412199999846,
+      "worker_total": 9.142246099999284
+    },
+    {
+      "seconds": 0.98085,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08766660000037518,
+      "first": 0.13214510000034352,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 81.5,
+      "server": {
+        "seconds": 0.98215,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9405925999999454,
+      "busy_total": 1.1240514999999505,
+      "worker_total": 9.23482899999999
+    },
+    {
+      "seconds": 0.95891,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08035740000013902,
+      "first": 0.13058269999964978,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 81.9,
+      "server": {
+        "seconds": 0.96029,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9090468000003966,
+      "busy_total": 1.1014562000000296,
+      "worker_total": 9.165475499999957
+    },
+    {
+      "seconds": 0.93416,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08056450000003679,
+      "first": 0.1263464000003296,
+      "arrival_fraction": 0.5,
+      "ram": 82.6,
+      "server": {
+        "seconds": 0.93518,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.88603779999994,
+      "busy_total": 1.0721053000006577,
+      "worker_total": 9.230310200000531
+    },
+    {
+      "seconds": 1.03049,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.8675587999996424,
+      "first": 0.13298389999999927,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 80.4,
+      "server": {
+        "seconds": 1.03107,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 3.1618011999999,
+      "idle_total": 1.861308999999892,
+      "busy_total": 1.1739430000006905,
+      "worker_total": 9.704418899999837
+    },
+    {
+      "seconds": 1.01321,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08944440000050236,
+      "first": 0.12779479999971954,
+      "arrival_fraction": 0.0,
+      "ram": 80.8,
+      "server": {
+        "seconds": 1.0143,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9767776000007871,
+      "busy_total": 1.152379899999687,
+      "worker_total": 9.603011899999728
+    },
+    {
+      "seconds": 1.01864,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08990309999990131,
+      "first": 0.12258329999986017,
+      "arrival_fraction": 0.16666666666666666,
+      "ram": 80.5,
+      "server": {
+        "seconds": 1.01948,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 0.9904745000003459,
+      "busy_total": 1.1509109999997236,
+      "worker_total": 9.651143899999624
+    },
+    {
+      "seconds": 1.04043,
+      "switches": 8,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09184590000040771,
+      "first": 0.14201159999993251,
+      "arrival_fraction": 0.3333333333333333,
+      "ram": 81.2,
+      "server": {
+        "seconds": 1.04001,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 8,
+        "pair_switches": [
+          8
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.0120268000000578,
+      "busy_total": 1.1937806999994791,
+      "worker_total": 9.710754499999894
+    },
+    {
+      "seconds": 1.11252,
+      "switches": 10,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.08418619999974908,
+      "first": 0.14082319999943138,
+      "arrival_fraction": 0.5,
+      "ram": 81.9,
+      "server": {
+        "seconds": 1.11221,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 10,
+        "pair_switches": [
+          10
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.108764799999335,
+      "busy_total": 1.2662069999996675,
+      "worker_total": 9.763761199999863
+    },
+    {
+      "seconds": 1.14037,
+      "switches": 8,
+      "chunks": [
+        71,
+        110
+      ],
+      "idle": 0.09639659999993455,
+      "first": 0.14547790000051464,
+      "arrival_fraction": 0.6666666666666666,
+      "ram": 82.6,
+      "server": {
+        "seconds": 1.14057,
+        "chunks": [
+          71,
+          110
+        ],
+        "switches": 8,
+        "pair_switches": [
+          8
+        ]
+      },
+      "reload_seconds": 0,
+      "idle_total": 1.0961663999996745,
+      "busy_total": 1.2987912999997206,
+      "worker_total": 10.123496199999863
+    }
+  ]
+}

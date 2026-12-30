@@ -78,7 +78,7 @@ flowchart LR
   Coord -. "Turbo / Auto Turbo (exclusive)" .-> Turbo["Turbo (35B-A3B)"]
   Turbo -. "limit or unavailable" .-> Reason
 
-  Conv -. "measured overlap (451-606 ms)" .-> Research["Research (14B evidence)"]
+  Conv -. "independent leases" .-> Research["Research (14B evidence)"]
   Conv -->|"post-exchange or 60s unanswered"| Review["Background Review"]
   Review --> Research
   Research --> Reflect["Reflection (14B proposal)"]
@@ -127,10 +127,10 @@ Every figure below comes directly from the repository logs, test suite, and live
 
 | Check | Recorded result | Honest caveat |
 | --- | --- | --- |
-| **Offline test suite** | 439 non-live tests collected (435 in the full run + 4 parallelism/consistency tests separately; 1 live test deselected) | Offline coverage cannot establish live conversational quality. |
+| **Offline test suite** | 454 offline tests passed at the Phase 1 checkpoint. Live worker trials ran separately. | Offline coverage cannot establish live conversational quality. |
 | **Replication study** (`76a8617`) | **28/30** additional research checks vs **14/30** fixed model (`10/10` vs `6/10` complete, `8/10` vs `8/10` missing, **`10/10` vs `0/10` conflicting**) | Used synthetic documents and an earlier 9B config. Human quality and usefulness ratings remain deferred. |
 | **Mean inference latency** | `5.748s` (NYX) vs `3.389s` (fixed model) — **`1.696×`**, above the `1.5×` target | Scenario-grouped 95% bootstrap diff: `2.190–2.526s` across 5 scenarios. |
-| **Parallel generation** (`3442e71`) | **5/5** controlled trials passed; **`451–606 ms`** observed overlap between 4B speech and 14B research | Client-side streaming overlap does not prove simultaneous GPU kernel execution; Turbo runs exclusively. |
+| **Parallel generation** | [50/50 pairs](docs/reports/parallel-50.json) showed overlapping Ollama output. [Independent worker trial](logs/2026-12-30-independent-workers.md) recorded 1.148 s of research during speech. | One Windows host, 4B and 14B. Cache reloads cost 36 s across the benchmark. Packet timing cannot establish GPU kernel simultaneity. |
 | **Personality stress test** | **95/95** strong traits retained direction across `1,000` simulated updates and `10` restarts | Stable numbers alone do not establish a natural, recognizable voice over months. |
 
 ### Implemented vs. experimental vs. open research
@@ -141,7 +141,7 @@ Every figure below comes directly from the repository logs, test suite, and live
 | 3D constellation HUD, Focus mode, Color/Tune Labs, classic `/classic` fallback | **Implemented** | Real runtime events feed the brain; `SIM` preview stays explicitly labeled. |
 | Windows desktop launcher (`NYX.exe`), Credential Manager DPAPI storage, tray menu | **Implemented** | Detects existing instances, auto-starts per-user Ollama if offline on `127.0.0.1:11566`, authenticated restart. |
 | 256-trait personality matrix, local description scoring, locks, snapshots & JSON | **Implemented** | Long-term natural voice consistency needs longitudinal owner evaluation. |
-| 4B + 14B overlapped generation & Auto Turbo 35B critique | **Experimental** | Covers a specific role pair after `nyx parallel` calibration; Turbo remains exclusive. |
+| 4B + 14B overlapped generation & Auto Turbo 35B critique | **Experimental** | Qualified model runners can serve independent tasks. Turbo remains exclusive. |
 | Multi-day autonomous curiosity, belief revision & independent research agenda | **Open research** | Rated **52%** in [Log 001](logs/2026-12-30-polybrain-progress-audit.md) — next milestone is an unattended overnight run. |
 | OS control, desktop/app automation, voice, multimodal perception, smart-home | **Deferred / future** | Deliberately weighted at **2%** in the audit (`4.2%` complete); out of scope for the core prototype. |
 

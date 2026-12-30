@@ -541,3 +541,38 @@ def test_dynamic_layer_budget_protects_speech_and_host_reserve():
     tight = host(10)
     tight["available"] = 6 * GIB
     assert recommend(tight, [A, B], specs, 4096, serial=True)["num_gpu"][B] is None
+
+
+async def test_memory_reclaim_skips_active_unverified_and_quarantined_runners(
+    monkeypatch,
+):
+    api = Fixture()
+    p = api.adapter(serial=True)
+    await p.calibrate()
+    p.pair = (A, B)
+    calls = []
+    digests = api.tags.copy()
+
+    async def metadata(path, payload=None):
+        if path == "/api/ps":
+            return {
+                "models": [
+                    {"name": model, "digest": value} for model, value in digests.items()
+                ]
+            }
+        assert (
+            path == "/api/chat"
+            and payload["keep_alive"] == 0
+            and not payload["messages"]
+        )
+        calls.append(payload["model"])
+        return {"done": True, "done_reason": "unload"}
+
+    monkeypatch.setattr(p, "_metadata", metadata)
+    async with p._slot:
+        assert await p.shed_idle() == [B]
+    digests[B] = "changed"
+    assert await p.shed_idle() == [A]
+    p._quarantine(B)
+    assert await p.shed_idle() == []
+    assert calls == [B, A]

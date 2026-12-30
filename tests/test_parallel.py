@@ -405,3 +405,20 @@ def test_task_local_packet_clocks_never_store_content(monkeypatch):
     assert streams.finish("one", state)["overlap"] == summary["overlap"]
     assert not streams.live and not streams.clocks
     assert timeline.current.get() is None
+
+
+def test_long_trial_rejects_high_loaded_p95_even_when_peak_ratio_passes():
+    row = {
+        "ram": 71,
+        "seconds": 0.4,
+        "switches": 10,
+        "chunks": [15, 20],
+        "idle": 0.1,
+        "first": 0.2,
+    }
+    rows = [row] * 49 + [{**row, "idle": 0.3}]
+    assert parallel.passed(rows)
+    assert not parallel.qualified(rows, 2)
+    assert parallel.statistics(rows)["latency_ratio"] == 2
+    assert parallel.statistics(rows[:5])["warm_latency_gate"] is None
+    assert parallel.statistics([]) == {"pairs": 0}

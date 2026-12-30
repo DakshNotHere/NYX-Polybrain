@@ -93,6 +93,7 @@ class Timeline:
                 "switches": pair["switches"],
                 "chunks": [state["chunks"], peer["chunks"]],
                 "independent": state["task"] != peer["task"],
+                "roles": [state["role"], peer["role"]],
             }
             measurement["server"] = server_metrics(
                 [stamps, self.clocks[key]], measurement["chunks"]

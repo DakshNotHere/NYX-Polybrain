@@ -5,9 +5,14 @@ function showParticipants(container, record) {
   const group=el("details", undefined, "contributors");
   const overlap=record.overlap;
   const parallel=overlap?.seconds>0 && overlap.switches>=4;
+  const server=overlap?.server;
   const label=runs.length===1?"1 role used":runs.length+" roles used";
   group.append(el("summary",label+(parallel?" · "+Math.round(overlap.seconds*1000)+" ms overlap":"")));
-  if (parallel) group.append(el("div","Reply and research · "+overlap.switches+" switches between streaming outputs"));
+  if (parallel) {
+    const roles=overlap.roles?.join(" + ") || "Reply and research";
+    group.append(el("div",roles+" · "+overlap.switches+" switches between streaming outputs"));
+    if (server) group.append(el("div","Provider timing · "+Math.round(server.seconds*1000)+" ms · "+server.switches+" switches"));
+  }
   for(const [role,model] of runs)group.append(el("div",role+" · "+model));
   container.append(group);
 }

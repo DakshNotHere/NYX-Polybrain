@@ -29,7 +29,7 @@ def nvidia_cards() -> list[dict[str, Any]]:
         output = subprocess.run(
             [
                 str(command),
-                "--query-gpu=name,memory.total,memory.free,driver_version",
+                "--query-gpu=name,memory.total,memory.free,driver_version,utilization.gpu",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,
@@ -44,8 +44,9 @@ def nvidia_cards() -> list[dict[str, Any]]:
                 "total": int(total) * MIB,
                 "free": int(free) * MIB,
                 "driver": driver.strip(),
+                "utilization": int(usage) if usage.strip().isdigit() else None,
             }
-            for name, total, free, driver in csv.reader(output.splitlines())
+            for name, total, free, driver, usage in csv.reader(output.splitlines())
         ]
     except (OSError, subprocess.SubprocessError, ValueError, csv.Error):
         return []

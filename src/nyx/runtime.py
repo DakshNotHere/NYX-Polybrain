@@ -197,6 +197,7 @@ class Runtime(Views):
     async def schedule(self):
         s = self.s
         monitors: set[asyncio.Task] = set()
+        reclaimed = False
         try:
             while not self.closing:
                 self.wake.clear()
@@ -207,6 +208,8 @@ class Runtime(Views):
                 self.pressure = not self.pressure_gate.available(
                     resources()["ram_percent"], self.clock.elapsed()
                 )
+                if not self.pressure:
+                    reclaimed = False
                 capacity = self.capacity()
                 task = None
                 if (
@@ -229,6 +232,17 @@ class Runtime(Views):
                     monitors.add(asyncio.create_task(self.supervise(task, work)))
                     self.fault("claim")
                     await asyncio.sleep(0)
+                    continue
+                if (
+                    self.pressure
+                    and not self.workers
+                    and not reclaimed
+                    and self.provider.runners
+                    and s.control()["mode"] == "running"
+                ):
+                    reclaimed = True
+                    released = await self.provider.shed_idle()
+                    s.event("pressure_reclaim", released=released)
                     continue
                 due = s.rows(
                     "select min(due) as due from tasks where status='retry-wait' and due>?",

@@ -10,7 +10,10 @@ import tempfile
 import time
 from pathlib import Path
 
+import psutil
+
 from nyx.core import Settings, uid
+from nyx.provider_hardware import nvidia_cards
 from nyx.runtime import Runtime
 
 
@@ -20,10 +23,44 @@ async def wait(predicate):
             await asyncio.sleep(0.01)
 
 
+async def sample_resources(stop):
+    samples = []
+    psutil.cpu_percent()
+    while not stop.is_set():
+        cards = await asyncio.to_thread(nvidia_cards)
+        samples.append(
+            {
+                "cpu_percent": psutil.cpu_percent(),
+                "ram_percent": psutil.virtual_memory().percent,
+                "vram_bytes": sum(g["total"] - g["free"] for g in cards)
+                if cards
+                else None,
+                "gpu_percent": max(
+                    (g["utilization"] for g in cards if g["utilization"] is not None),
+                    default=None,
+                ),
+            }
+        )
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=1)
+        except TimeoutError:
+            pass
+    if samples:
+        print(
+            "host peaks",
+            {
+                k: max((r[k] for r in samples if r[k] is not None), default=None)
+                for k in samples[0]
+            },
+            flush=True,
+        )
+
+
 async def probe(home, mode):
     cfg = Settings.read("live").model_copy(update={"home": home, "roots": []})
     rt = Runtime(cfg)
     if not rt.provider.runners:
+        await rt.close()
         raise RuntimeError("Qualify the profile before testing.")
     s = rt.s
 
@@ -53,6 +90,8 @@ async def probe(home, mode):
             None,
         )
 
+    stop = asyncio.Event()
+    monitor = asyncio.create_task(sample_resources(stop))
     try:
         await rt.start()
         if mode != "recover":
@@ -62,12 +101,14 @@ async def probe(home, mode):
             await wait(lambda: s.get("turns", a)["status"] == "final")
             await wait(active_review)
             task = active_review()["task"]
-            start = time.monotonic()
+            start = time.perf_counter()
             if mode == "pause":
                 await control("pause")
                 await wait(lambda: task not in rt.workers)
                 assert s.get("tasks", task)["status"] == "queued"
-                print("pause ms", round(1000 * (time.monotonic() - start)), flush=True)
+                print(
+                    "pause ms", round(1000 * (time.perf_counter() - start)), flush=True
+                )
                 await control("resume")
                 await wait(lambda: s.get("tasks", task)["status"] == "completed")
                 assert s.get("tasks", task)["attempts"] > 1
@@ -76,7 +117,9 @@ async def probe(home, mode):
                     "Describe three ways to measure the height of a tree without climbing it."
                 )
                 await wait(lambda: s.get("turns", b)["text"])
-                print("first ms", round(1000 * (time.monotonic() - start)), flush=True)
+                print(
+                    "first ms", round(1000 * (time.perf_counter() - start)), flush=True
+                )
                 if mode == "crash":
                     await wait(
                         lambda: (
@@ -92,7 +135,9 @@ async def probe(home, mode):
                     )
                     os._exit(77)
                 await wait(lambda: s.get("turns", b)["status"] == "final")
-                print("final ms", round(1000 * (time.monotonic() - start)), flush=True)
+                print(
+                    "final ms", round(1000 * (time.perf_counter() - start)), flush=True
+                )
         else:
             assert (
                 len(s.rows("select distinct task from runs where error='restart'")) >= 2
@@ -121,7 +166,9 @@ async def probe(home, mode):
         provider_windows = [
             r["overlap"]["server"]
             for r in rows.values()
-            if r.get("overlap", {}).get("independent") and r["overlap"].get("server")
+            if r["role"] == "conversation"
+            and r.get("overlap", {}).get("independent")
+            and r["overlap"].get("server")
         ]
         print("Ollama creation windows", provider_windows, flush=True)
         overlaps = []
@@ -153,7 +200,9 @@ async def probe(home, mode):
             )
             assert any(ms >= 50 and switches >= 4 for _, _, ms, switches in overlaps)
     finally:
+        stop.set()
         await rt.close()
+        await monitor
 
 
 if __name__ == "__main__":
