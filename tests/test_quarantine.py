@@ -229,3 +229,28 @@ async def test_runtime_restores_quarantine_before_next_dispatch(tmp_path):
         assert not receipts(tmp_path) and not rt.inspect("/status", {})["quarantine"]
     finally:
         await rt.close()
+
+
+@pytest.mark.parametrize("other_fails", [False, True])
+async def test_reclaim_borrowed_runner_does_not_wait_for_peer_or_erase_its_fence(
+    tmp_path, monkeypatch, other_fails
+):
+    api = Fixture()
+    report = await broken(tmp_path, api, model=A)
+    p = api.adapter(serial=True)
+    p.load(report)
+    p.bind_quarantine(tmp_path)
+    p.pair = (A, B)
+    barrier = p._barrier
+
+    async def complete(name):
+        if other_fails:
+            p._quarantine(B)
+        await barrier(name)
+
+    monkeypatch.setattr(p, "_barrier", complete)
+    async with p._background_slot:
+        assert await asyncio.wait_for(p.reclaim_speaker(), 2) is not other_fails
+    assert p.quarantined == (B if other_fails else None)
+    assert not p._pending_barriers
+    assert not receipts(tmp_path)

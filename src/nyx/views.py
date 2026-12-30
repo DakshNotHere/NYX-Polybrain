@@ -8,6 +8,7 @@ from .core import Profile, digest, encode, uid
 from .execution import safe_text
 from .providers import ProviderError, resources
 from .routing import ROLES
+from .timeline import Timeline
 
 
 def decode_rows(rows):
@@ -24,6 +25,7 @@ class Views:
         self.mem = memory
         self.provider = provider
         self.active = None
+        self.timeline = Timeline()
         self.problem = None
         self.pressure = False
         previous = store.q(
@@ -155,10 +157,13 @@ class Views:
             return {
                 **s.control(),
                 "profile": s.cfg.profile,
+                "inference": list(self.timeline.live.values()),
                 "parallel_pair": self.provider.pair,
+                "qualified_runners": self.provider.runners,
                 "last_overlap": self.last_overlap,
                 "parallel_active": bool(
-                    self.chat_pair
+                    sum("dispatch" in r for r in self.timeline.live.values()) > 1
+                    or self.chat_pair
                     and self.chat_pair.job
                     and not self.chat_pair.job.done()
                 ),

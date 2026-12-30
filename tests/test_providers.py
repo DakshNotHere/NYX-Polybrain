@@ -525,3 +525,19 @@ async def test_turbo_trial_measures_only_capacity_exclusion(monkeypatch):
     assert any(msg["model"] == large for msg in api.prompts)
     api.cloud = True
     assert large not in (await p.calibrate(probe_turbo=True))["models"]
+
+
+def test_dynamic_layer_budget_protects_speech_and_host_reserve():
+    specs = {
+        n: {"weights": 3 * GIB, "cache": 256 * 1024, "context": 8192, "blocks": 40}
+        for n in (A, B)
+    }
+    specs[B]["weights"] = 8 * GIB
+    low = recommend(host(10), [A, B], specs, 4096, serial=True)
+    high = recommend(host(13), [A, B], specs, 4096, serial=True)
+    assert low["num_gpu"][A] is None
+    assert 0 < low["num_gpu"][B] < high["num_gpu"][B] < 40
+    assert recommend(host(16), [A, B], specs, 4096, serial=True)["num_gpu"][B] is None
+    tight = host(10)
+    tight["available"] = 6 * GIB
+    assert recommend(tight, [A, B], specs, 4096, serial=True)["num_gpu"][B] is None

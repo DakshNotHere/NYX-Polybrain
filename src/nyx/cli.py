@@ -98,7 +98,7 @@ async def ensure_desktop_provider(cfg: Settings):
         OLLAMA_HOST="127.0.0.1:11566",
         OLLAMA_NO_CLOUD="1",
         OLLAMA_NUM_PARALLEL="1",
-        OLLAMA_MAX_LOADED_MODELS="2",
+        OLLAMA_MAX_LOADED_MODELS=str(len(set(cfg.models))),
         OLLAMA_KV_CACHE_TYPE="q8_0",
         OLLAMA_FLASH_ATTENTION="1",
     )

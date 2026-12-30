@@ -52,6 +52,7 @@ const ROLE_TO_REGION = {
   coordinator: "coordinator",
   reasoning: "reasoning",
   reflection: "reflection",
+  evaluation: "reflection",
   research: "research",
   planning: "planning",
   synthesis: "coordinator",
@@ -331,9 +332,8 @@ function buildTruthfulSnapshot() {
     activeRegions.coordinator = 0.78;
     activeRegions.scheduler = 0.64;
   }
-  if(state.parallel_active) {
-    activeRegions.conversational=0.93;
-    activeRegions.research=0.93;
+  for (const call of state.inference || []) {
+    if (call.chunks) activeRegions[ROLE_TO_REGION[call.role] || "coordinator"] = 0.93;
   }
   for (const [regionId, entry] of Object.entries(regionActivity)) {
     const age = (now - entry.ts) / 1000;
@@ -618,7 +618,9 @@ function renderStatus(status) {
     ? "Demo replies are simulated. Inspect each step as the runtime works."
     : "Ask a question or pick up an earlier topic.";
 
-  const worker = state.worker || "idle";
+  const calls = state.inference || [];
+  const worker = calls.length > 1 ? calls.length + " roles" : state.worker || "idle";
+  $("worker-pill").title = calls.map(c => c.role + " / " + c.model).join("\n");
   $("worker-pill").textContent = "worker · " + worker;
   $("worker-pill").hidden = false;
   $("menu-status-line").textContent =
@@ -966,7 +968,7 @@ function scanSummary() {
 }
 
 function renderOverview() {
-  const { models, resources, last_scan, ...rest } = state;
+  const { models, resources, last_scan, inference = [], ...rest } = state;
   const grid = el("div", undefined, "stat-grid");
   const stats = [
     ["Mode", state.mode || "Unknown"],
@@ -981,7 +983,17 @@ function renderOverview() {
     card.append(el("span", k), el("strong", String(v)));
     grid.append(card);
   }
-  const nodes = [grid, ...kvCard("Model Assignments", models || {})];
+  const nodes = [grid];
+  if (inference.length) {
+    const activity = {};
+    for (const call of inference) {
+      const stage = call.chunks ? call.chunks + " packets" :
+        call.dispatch ? "awaiting output" : call.admitted ? "preparing" : "queued";
+      activity[call.role + " / " + call.task.slice(0, 8)] = call.model + " · " + stage;
+    }
+    nodes.push(...kvCard("Active calls", activity));
+  }
+  nodes.push(...kvCard("Model Assignments", models || {}));
   const access = state.project_roots === 0
     ? "Conversation memory only. No project folders are approved."
     : state.project_roots == null ? "Unknown"

@@ -273,12 +273,19 @@ def schedule_review(s, params, owner):
     s.q("update tasks set status='retry-wait',due=? where id=?", (s.now() + 60, key))
 
 
-def enqueue(s, params, owner, research=None):
-    schedule_review(s, params, owner)
-    # A newer exchange includes recent context and supersedes unfinished reviews.
+def enqueue(s, params, owner, research=None, *, early=False):
+    if not early:
+        schedule_review(s, params, owner)
+    if s.q(
+        """select 1 from tasks where kind='ponder'
+              and json_extract(payload,'$.answer')=? and status!='cancelled'""",
+        (params["answer"],),
+    ).fetchone():
+        return
+    # Coalesce unstarted reviews only. Keep paid-for evidence and interrupted leases.
     s.q(
         """update tasks set status='cancelled',payload='{}' where kind='ponder'
-        and status in ('queued','retry-wait','blocked') and json_extract(payload,'$.session')=?
+        and status='queued' and attempts=0 and json_extract(payload,'$.session')=?
         and json_extract(payload,'$.personality')=?""",
         (params["session"], owner),
     )
@@ -288,6 +295,7 @@ def enqueue(s, params, owner, research=None):
             **{k: params[k] for k in ("session", "turn", "answer")},
             "personality": owner,
             "stage": 1 if research else 0,
+            **({"early": True} if early else {}),
             **(research or {}),
         },
         priority=9
@@ -303,8 +311,10 @@ async def step(rt, task):
     rev, identity = personality.load(s, owner)
     task["identity"] = {"id": owner, "revision": rev}
     role, instruction, schema = STAGES[stage]
-    sample, links = recent(rt, data["session"], data["answer"])
-    if not sample or not links or s.get("turns", data["answer"])["status"] != "final":
+    early = stage == 0 and data.get("early")
+    through = data["turn"] if early else data["answer"]
+    sample, links = recent(rt, data["session"], through)
+    if not sample or not links or s.get("turns", through)["status"] != "final":
         raise Limit("source withdrawn")
     old, prior = previous(rt, data["session"], owner)
     context = {
@@ -323,6 +333,9 @@ async def step(rt, task):
         refs = list(dict.fromkeys(data.get("refs", []) + links + prior))
         if not s.current(task) or not all(rt.mem.valid(k) for k in refs):
             raise Limit("source withdrawn")
+        if early and s.get("turns", data["answer"])["status"] == "failed":
+            s.release(task, "reply failed", "cancelled")
+            return
         data["refs"] = refs
         data["stage"] += 1
         if role == "evaluation":

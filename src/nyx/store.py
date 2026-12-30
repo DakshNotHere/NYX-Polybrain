@@ -155,7 +155,7 @@ class Store:
             raise ValueError("cyclic dependency")
         self.q("insert or ignore into dependencies values(?,?)", (child, parent))
 
-    def claim(self, background=True, *, explicit=False):
+    def claim(self, background=True, *, explicit=False, capacity=1, borrow=False):
         with self.tx():
             ctrl = self.control()
             if ctrl["mode"] == "stopped":
@@ -164,16 +164,27 @@ class Store:
                 "select * from tasks where status='running' and expires<=?", self.now()
             ):
                 self.release(old, "expired")
-            if self.q("select 1 from tasks where status='running'").fetchone():
+            running = self.rows("select kind from tasks where status='running'")
+            if len(running) >= capacity:
                 return None
+            # Preserve transcript order. One model lane stays available for speech.
+            chat = any(t["kind"] == "chat" for t in running)
+            room = not running or len(running) - int(chat) < capacity - 1
             eligible = self.rows(
                 """select t.* from tasks t left join intentions i on i.id=t.intention
-             where t.status in ('queued','retry-wait') and t.due<=? and (t.kind='chat' or ? or (? and t.kind='analyze'))
+             where t.status in ('queued','retry-wait') and t.due<=? and ((t.kind='chat' and ?) or
+                 (t.kind!='chat' and (? or (? and t.kind='ponder')) and (? or (? and t.kind='analyze'))))
+             and (t.kind!='ponder' or json_extract(t.payload,'$.early') is null
+                  or json_extract(t.payload,'$.stage')=0
+                  or exists(select 1 from turns a where a.id=json_extract(t.payload,'$.answer') and a.status='final'))
              and (t.intention is null or i.status='queued')
              and not exists (select 1 from dependencies d join intentions p on p.id=d.parent
              where d.child=t.intention and p.status not in ('completed','archived'))
              order by (t.kind='chat') desc,case when t.kind!='chat' then t.priority+cast((?-t.ts)/60 as int) else 0 end desc,t.rowid limit 1""",
                 self.now(),
+                not chat,
+                room,
+                borrow and not chat and capacity > 1,
                 background and ctrl["mode"] == "running",
                 explicit and ctrl["mode"] == "running",
                 self.now(),
@@ -193,7 +204,10 @@ class Store:
             )
             self.set_goal(task, "running")
             self.event("claimed", task=task["id"])
-            return self.get("tasks", task["id"])
+            claimed = self.get("tasks", task["id"])
+            if not room and claimed["kind"] != "chat":
+                claimed["borrowed"] = True
+            return claimed
 
     def set_goal(self, t, status, error=None):
         if t["intention"]:

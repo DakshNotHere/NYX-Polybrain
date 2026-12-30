@@ -161,6 +161,41 @@ def recommend(
                     else "0s"
                 )
 
+    if serial and max_parallel > 1 and models and models[0] in limits and gpu:
+        # Reserve the speaker's full footprint first. Split only workers whose
+        # remaining layers fit host memory with the same safety reserve.
+        voice = models[0]
+        speaker = specs[voice]
+        footprint = limits[voice]
+        # Hybrid attention can use far less KV memory than the GGUF upper
+        # bound. Only credit a fully GPU-resident runner at adequate context.
+        if (
+            type(speaker.get("resident_context")) is int
+            and speaker["resident_context"] >= contexts[voice]
+            and speaker.get("resident_ram") == 0
+            and speaker.get("resident_vram", 0) >= speaker["weights"]
+        ):
+            footprint = min(footprint, speaker["resident_vram"])
+        spare = max(0, vram - footprint)
+        host = max(0, cpu - max(0, footprint - vram))
+        for name in models[1:]:
+            if name not in limits or ":35b" in name.lower():
+                continue
+            size = limits[name]
+            blocks = specs[name].get("blocks")
+            if size > spare and type(blocks) is int and blocks > 0:
+                layers = spare * blocks // size
+                if size - size * layers // blocks <= host:
+                    offload[name] = layers
+                    reasons.append(
+                        f"Reserve speech headroom by offloading {layers}/{blocks} worker layers for {name}."
+                    )
+                    size_on_gpu = size * layers // blocks
+                    host -= size - size_on_gpu
+                    spare -= size_on_gpu
+                    continue
+            spare = max(0, spare - size)
+
     parallel = (
         2
         if pair and not serial and max_parallel > 1 and (machine.get("cores") or 0) >= 4

@@ -20,6 +20,7 @@ import httpx
 import psutil
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from . import timeline
 from .provider_hardware import (
     device_signature,
     hardware,
@@ -152,7 +153,7 @@ class Provider:
         thinking: bool = False,
         keep_alive: str = "5m",
         worker_keep_alive: str = "1m",
-        parallel: int = 2,
+        parallel: int | None = None,
         num_gpu: int | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ):
@@ -179,8 +180,14 @@ class Provider:
         self.demo, self.serial, self._transport = demo, serial, transport
         self.dynamic, self.thinking = dynamic and not demo, thinking
         self.keep_alive, self.worker_keep_alive = keep_alive, worker_keep_alive
-        self.parallel, self.num_gpu = parallel, num_gpu
-        if parallel not in (1, 2) or (num_gpu is not None and num_gpu < 0):
+        # Preserve the v1 fingerprint for default profiles.
+        self.parallel, self.num_gpu = 2 if parallel is None else parallel, num_gpu
+        self.max_runners = len(self.models) if parallel is None else parallel
+        if (
+            self.max_runners < 1
+            and parallel is not None
+            or (num_gpu is not None and num_gpu < 0)
+        ):
             raise ValueError("invalid capacity")
         if not all(
             re.fullmatch(r"[0-9]+[hms]", v) for v in (keep_alive, worker_keep_alive)
@@ -198,13 +205,15 @@ class Provider:
         self._slot = asyncio.Lock()
         self._background_slot = asyncio.Lock()
         self.pair: tuple[str, str] | None = None
+        self.extra: tuple[str, ...] = ()
+        self._extra_slots = [asyncio.Lock() for _ in self.models[2:]]
         self._report: Report | None = self._simulated_report() if demo else None
 
     def bind_quarantine(self, home: Path) -> None:
         """Restore unresolved dispatches under the runtime's single-writer lock."""
         if self.demo:
             return
-        if self._slot.locked() or self._background_slot.locked():
+        if any(lock.locked() for lock in self.locks):
             raise ProviderError("draining")
         folder = Path(home) / "provider-quarantine"
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -277,10 +286,24 @@ class Provider:
         )
 
     @property
+    def runners(self) -> tuple[str, ...]:
+        return (*self.pair, *self.extra) if self.pair else ()
+
+    @property
+    def locks(self) -> tuple[asyncio.Lock, ...]:
+        return (self._slot, self._background_slot, *self._extra_slots)
+
+    def admission(self, model: str | None = None) -> tuple[asyncio.Lock, ...]:
+        # Lock ordering is identical for exclusive runs, calibration and drains.
+        if model is not None and model in self.runners:
+            return (self.locks[self.runners.index(model)],)
+        return self.locks
+
+    @property
     def slots(self) -> int:
         """A second role can proceed only after an observed overlap test."""
         if self.pair:
-            return 2
+            return len(self.runners)
         return (
             2
             if (
@@ -411,6 +434,7 @@ class Provider:
 
     def load(self, report: dict) -> None:
         self.pair = None
+        self.extra = ()
         try:
             parsed = Report.model_validate(report)
         except ValidationError:
@@ -541,13 +565,11 @@ class Provider:
         )
         async with AsyncExitStack() as locks:
             if self.pair:
-                # One stream per runner. Unmeasured models need both locks.
-                if model != self.pair[1]:
-                    await locks.enter_async_context(self._slot)
-                if model != self.pair[0]:
-                    await locks.enter_async_context(self._background_slot)
+                for lock in self.admission(model):
+                    await locks.enter_async_context(lock)
             else:
                 await locks.enter_async_context(lane)
+            timeline.mark("admitted")
             if self.quarantined and not (
                 role == "conversation"
                 and self.separate_chat()
@@ -632,6 +654,7 @@ class Provider:
             async with asyncio.timeout(self.deadline), self._client() as client:
                 receipt = self._before_dispatch(model)
                 dispatched = True
+                timeline.mark("dispatch")
                 async with client.stream("POST", "/api/chat", json=payload) as response:
                     if response.status_code != 200:
                         dispatched = False
@@ -658,6 +681,7 @@ class Provider:
                         if not isinstance(part, str):
                             raise ProviderError("invalid")
                         if part:
+                            timeline.created(packet.get("created_at"))
                             if tick:
                                 tick()
                             parts.append(part)
@@ -702,9 +726,36 @@ class Provider:
             tokens_per_second=count * 1e9 / duration if count and duration else None,
         )
 
+    async def reclaim_speaker(self) -> bool:
+        """Clear a borrowed serial runner without waiting for independent workers."""
+        if not self.runners or not self.serial:
+            return False
+        name = self.runners[0]
+        async with self._slot:
+            if self.quarantined != name or self._pending_barriers:
+                return False
+            try:
+                if (
+                    not self._report
+                    or name not in self._report.models
+                    or not await self.verify(devices=False)
+                ):
+                    return False
+                expected = self._report.models[name].digest
+                for path in self._fences.get(name, set()):
+                    if _decode(path.read_bytes()).get("digest") != expected:
+                        return False
+                await self._show(name)
+                await self._barrier(name)
+            except (OSError, ProviderError):
+                return False
+            return self.quarantined is None
+
     async def drain(self) -> bool:
         """A dedicated serial backend must complete the barrier after prior jobs."""
-        async with self._slot, self._background_slot:
+        async with AsyncExitStack() as stack:
+            for lock in self.locks:
+                await stack.enter_async_context(lock)
             if self.quarantined is None:
                 return True
             if not self.serial or self.quarantined not in self.models:
@@ -733,7 +784,10 @@ class Provider:
         for path in self._fences.get(name, set()):
             path.unlink(missing_ok=True)
         self._fences.pop(name, None)
-        self.quarantined = None
+        # Another runner may have been interrupted during a single-lane drain.
+        self._pending_barriers.discard(name)
+        if self.quarantined == name:
+            self.quarantined = None
 
     def context_for(self, name: str) -> int:
         return self._settings.get("contexts", {}).get(name, self.context)
@@ -752,15 +806,19 @@ class Provider:
                 continue
             try:
                 details = await self._show(name, check_context=False)
-                length, cache = limits_from_gguf(details["model_info"])
+                info = details["model_info"]
+                length, cache = limits_from_gguf(info)
+                blocks = info.get(f"{info.get('general.architecture')}.block_count")
                 resident = await self._resident(name) or {}
                 vram = _number(resident.get("size_vram", 0))
                 ram = max(0, _number(resident.get("size", 0)) - vram)
                 specs[name] = {
+                    "blocks": blocks,
                     "weights": self._sizes[name],
                     "cache": cache,
                     "context": length,
                     "resident_vram": vram,
+                    "resident_context": resident.get("context_length", 0),
                     "resident_ram": ram,
                 }
             except ProviderError as exc:
@@ -842,10 +900,14 @@ class Provider:
         if self.demo:
             self._report = self._simulated_report()
             return self.report
-        async with self._slot, self._background_slot:
+        async with AsyncExitStack() as stack:
+            for lock in self.locks:
+                await stack.enter_async_context(lock)
             if self.quarantined:
                 raise ProviderError("draining")
             self._report = None
+            self.pair = None
+            self.extra = ()
             machine = {}
             if self.dynamic:
                 recommendation = await self.suggest()

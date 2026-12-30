@@ -4,9 +4,11 @@ import asyncio
 import json
 import math
 import time
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 from .providers import ProviderError, resources
+from .timeline import group_metrics, server, server_metrics
 
 
 class Streams:
@@ -54,95 +56,192 @@ def passed(samples):
 
 def candidates(p):
     models = p.report.get("models", {})
-    if not p.serial or not p.dynamic or p.demo or p.parallel != 2 or not p.models:
-        return None
+    if not p.serial or not p.dynamic or p.demo or p.max_runners < 2 or not p.models:
+        return ()
     chat = p.models[0]
-    worker = next(
-        (m for m in p.models[1:] if m.partition(":")[2].split("-")[0].lower() == "14b"),
-        None,
-    )
-    if (
-        not worker
-        or chat.partition(":")[2].split("-")[0].lower() != "4b"
-        or not models.get(chat, {}).get("streaming")
-        or not models.get(worker, {}).get("structured")
-    ):
-        return None
-    return chat, worker
+    if not models.get(chat, {}).get("streaming"):
+        return ()
+    workers = [m for m in p.models[1:] if models.get(m, {}).get("structured")]
+    # Try the standard role first. An exclusive Turbo model stays opt-in.
+    workers.sort(key=lambda m: (not m.lower().endswith(":14b"), m))
+    return (chat, *(m for m in workers if ":35b" not in m.lower()))
+
+
+def qualified(samples, count):
+    if not passed(samples):
+        return False
+
+    def evidence(row):
+        return (
+            len(row["chunks"]) == count
+            and row["seconds"] >= 0.05
+            and row["switches"] >= 4
+            and min(row["chunks"]) >= 5
+            and (
+                count == 2
+                or (
+                    len(row["pair_switches"]) == count * (count - 1) // 2
+                    and min(row["pair_switches"]) >= 4
+                )
+            )
+        )
+
+    return all(len(row["chunks"]) == count for row in samples) and sum(
+        evidence(row)
+        and (
+            "server" not in row
+            or (row["server"] is not None and evidence(row["server"]))
+        )
+        for row in samples
+    ) >= math.ceil(0.8 * len(samples))
 
 
 def restore(p, home: Path):
     p.pair = None
+    p.extra = ()
     try:
         doc = json.loads((home / "parallel.json").read_text("utf8"))
-        pair = candidates(p)
+        eligible = candidates(p)
+        group = doc["pair"] if doc["version"] == 1 else doc["runners"]
         if (
-            pair
-            and doc["version"] == 1
+            eligible
+            and doc["version"] in (1, 2)
+            and isinstance(group, list)
+            and 2 <= len(group) <= p.max_runners
+            and (doc["version"] == 2 or len(group) == 2)
+            and len(set(group)) == len(group)
+            and group[0] == eligible[0]
+            and set(group).issubset(eligible)
             and doc["fingerprint"] == p.report["fingerprint"]
-            and doc["pair"] == list(pair)
             and doc["passed"] is True
-            and passed(doc["samples"])
+            and qualified(doc["samples"], len(group))
         ):
-            p.pair = pair
+            p.pair = tuple(group[:2])
+            p.extra = tuple(group[2:])
     except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError):
         pass
 
 
-async def measure(p, repeats=5):
-    pair = candidates(p)
-    if not pair or not 5 <= repeats <= 50 or p.quarantined or not await p.verify():
-        raise ProviderError("unsupported")
-    chat, worker = pair
+async def trial(p, group, repeats):
     messages = [
         {
             "role": "user",
             "content": "List the integers from one to forty in order, one per line. No commentary.",
         }
     ]
+    lengths = []
+    for model in group:
+        await p._show(model)
+        probe = await p._chat(model, messages, 256)
+        lengths.append(probe.output_tokens)
+    # Separate the cost of restoring an evicted speaker from warm samples.
+    warm = await p._chat(group[0], messages, 256)
     samples = []
-    async with p._slot, p._background_slot:
-        for model in pair:
-            await p._show(model)
-            await p._chat(model, messages, 256)
-        for _ in range(repeats):
-            idle = await p._chat(chat, messages, 256)
-            timing = Streams()
-            started = asyncio.Event()
 
-            def speaking(timing=timing, started=started):
-                timing.tick(0)
-                started.set()
+    def prompt(index):
+        # Distinct, equal-length prefixes prevent measuring an exact KV-cache hit.
+        return [
+            {
+                "role": "user",
+                "content": f"Trial {index:03d}. Ignore the sample readings below.\n"
+                + "Panel A: 40 Wh. Panel B: 60 Wh.\n" * 10
+                + messages[0]["content"],
+            }
+        ]
 
-            async def background(timing=timing, started=started):
-                await started.wait()
-                await p._chat(worker, messages, 256, tick=lambda: timing.tick(1))
+    for repeat in range(repeats):
+        idle = await p._chat(group[0], prompt(2 * repeat), 256)
+        foreground = prompt(2 * repeat + 1)
+        ready = [asyncio.Event() for _ in group]
+        times: list[list[float]] = [[] for _ in group]
 
-            other = asyncio.create_task(background())
+        clocks: list[list[float]] = [[] for _ in group]
+        fraction = (repeat % 5) / 6
+
+        async def sample(
+            i,
+            times=times,
+            ready=ready,
+            foreground=foreground,
+            fraction=fraction,
+            clocks=clocks,
+        ):
+            def observe():
+                times[i].append(time.perf_counter())
+                if len(times[i]) >= max(1, int(lengths[i] * fraction)):
+                    ready[i].set()
+
+            if i == 0:
+                async with asyncio.timeout(p.deadline):
+                    for event in ready[1:]:
+                        await event.wait()
+            token = server.set(clocks[i])
             try:
-                reply = await p._chat(chat, messages, 256, tick=speaking)
-                await other
-            finally:
-                if not other.done():
-                    other.cancel()
-                await asyncio.gather(other, return_exceptions=True)
-            ram = resources()["ram_percent"]
-            samples.append(
-                dict(
-                    **timing.metrics(),
-                    idle=idle.first_seconds,
-                    first=reply.first_seconds,
-                    ram=ram or 100,
+                return await p._chat(
+                    group[i], foreground if i == 0 else messages, 256, tick=observe
                 )
-            )
-            if not ram or ram >= 85:
+            finally:
+                server.reset(token)
+                ready[i].set()
+
+        tasks = [asyncio.create_task(sample(i)) for i in range(len(group))]
+        try:
+            results = await asyncio.gather(*tasks)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        ram = resources()["ram_percent"] or 100
+        samples.append(
+            {
+                **group_metrics(times),
+                "server": server_metrics(clocks, [len(r) for r in times]),
+                "idle": idle.first_seconds,
+                "arrival_fraction": fraction,
+                "idle_usage": idle.model_dump(exclude={"text"}),
+                "warmup": warm.first_seconds,
+                "first": results[0].first_seconds,
+                "ram": ram,
+                "usage": [r.model_dump(exclude={"text"}) for r in results],
+            }
+        )
+        if ram >= 85:
+            break
+    return samples
+
+
+async def measure(p, repeats=5):
+    eligible = candidates(p)
+    if (
+        len(eligible) < 2
+        or not 5 <= repeats <= 50
+        or p.quarantined
+        or not await p.verify()
+    ):
+        raise ProviderError("unsupported")
+    group = [eligible[0]]
+    attempts = []
+    samples = []
+    async with AsyncExitStack() as stack:
+        for lock in p.locks:
+            await stack.enter_async_context(lock)
+        for worker in eligible[1:]:
+            if len(group) >= p.max_runners or (resources()["ram_percent"] or 100) >= 85:
                 break
+            proposed = [*group, worker]
+            rows = await trial(p, proposed, repeats)
+            ok = len(rows) == repeats and qualified(rows, len(proposed))
+            attempts.append({"runners": proposed, "samples": rows, "passed": ok})
+            if ok:
+                group, samples = proposed, rows
     return {
-        "version": 1,
-        "pair": list(pair),
+        "version": 2,
+        "pair": group[:2],
+        "runners": group,
         "fingerprint": p.report["fingerprint"],
         "samples": samples,
-        "passed": passed(samples),
+        "attempts": attempts,
+        "passed": len(group) > 1,
     }
 
 

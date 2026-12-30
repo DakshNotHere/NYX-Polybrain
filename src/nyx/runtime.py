@@ -90,6 +90,7 @@ class Runtime(Views):
             self.closing = False
             self.loop_task: asyncio.Task | None = None
             self.current_task: asyncio.Task | None = None
+            self.workers: dict[str, tuple[dict, asyncio.Task]] = {}
             self.fault = lambda phase: None
             self.trace_error = None
             self._context = min(
@@ -121,8 +122,8 @@ class Runtime(Views):
             return
         self.closing = True
         self.wake.set()
-        if self.current_task:
-            self.current_task.cancel()
+        for _, work in self.workers.values():
+            work.cancel()
         try:
             if self.loop_task:
                 await self.loop_task
@@ -146,21 +147,16 @@ class Runtime(Views):
         if new:
             if self.chat_pair and path in ("/turns", "/controls", "/sessions/purge"):
                 self.chat_pair.cancel()
-            if (
-                self.current_task
-                and self.active
-                and (
-                    not self.s.current(self.active)
-                    or path == "/turns"
-                    and self.active["kind"] != "chat"
-                )
-            ):
-                self.current_task.cancel()
-                self.s.event(
-                    "preempt",
-                    elapsed=self.clock.elapsed() - start,
-                    task=self.active["id"],
-                )
+            for task, work in self.workers.values():
+                if not self.s.current(task) or (
+                    path == "/turns"
+                    and task["kind"] != "chat"
+                    and (self.capacity() == 1 or task.get("borrowed"))
+                ):
+                    work.cancel()
+                    self.s.event(
+                        "preempt", elapsed=self.clock.elapsed() - start, task=task["id"]
+                    )
             if path == "/controls" and data["action"] == "stop":
                 self.stop.set()
             if path == "/controls" and data["action"] == "resume":
@@ -168,17 +164,72 @@ class Runtime(Views):
             self.wake.set()
         return result
 
+    def can_lend_speaker(self):
+        p = self.provider
+        if (
+            not p.runners
+            or self.capacity() < 2
+            or not self.workers
+            or self.cfg.baseline
+        ):
+            return False
+        if any(
+            t.get("borrowed") or t["kind"] == "chat" for t, _ in self.workers.values()
+        ):
+            return False
+        # Loan only short structured review steps. Do not lend the speaker
+        # when it cannot clear a cancelled request on its own serial runner.
+        return p.serial and p.report["models"][p.runners[0]]["structured"]
+
+    def capacity(self):
+        if self.pressure or self.provider.quarantined or self.turbo or self.boosted:
+            return 1
+        return self.provider.slots
+
+    def foreground(self):
+        # Compatibility view for existing HUD and evaluation callers.
+        self.active, self.current_task = max(
+            self.workers.values(),
+            key=lambda item: item[0]["kind"] == "chat",
+            default=(None, None),
+        )
+
     async def schedule(self):
         s = self.s
-        while not self.closing:
-            self.wake.clear()
-            self.pressure = not self.pressure_gate.available(
-                resources()["ram_percent"], self.clock.elapsed()
-            )
-            task = s.claim(
-                self.cfg.background and not self.pressure, explicit=not self.pressure
-            )
-            if task is None:
+        monitors: set[asyncio.Task] = set()
+        try:
+            while not self.closing:
+                self.wake.clear()
+                for monitor in list(monitors):
+                    if monitor.done():
+                        monitors.remove(monitor)
+                        monitor.result()
+                self.pressure = not self.pressure_gate.available(
+                    resources()["ram_percent"], self.clock.elapsed()
+                )
+                capacity = self.capacity()
+                task = None
+                if (
+                    len(self.workers) < capacity
+                    and not any(
+                        w.done() or not s.current(t) for t, w in self.workers.values()
+                    )
+                    and not self.chat_pair
+                ):
+                    task = s.claim(
+                        self.cfg.background and not self.pressure,
+                        explicit=not self.pressure,
+                        capacity=capacity,
+                        borrow=self.can_lend_speaker(),
+                    )
+                if task:
+                    work = asyncio.create_task(self.dispatch(task))
+                    self.workers[task["id"]] = task, work
+                    self.foreground()
+                    monitors.add(asyncio.create_task(self.supervise(task, work)))
+                    self.fault("claim")
+                    await asyncio.sleep(0)
+                    continue
                 due = s.rows(
                     "select min(due) as due from tasks where status='retry-wait' and due>?",
                     s.now(),
@@ -188,40 +239,49 @@ class Runtime(Views):
                     timeout = min(2, timeout or 2)
                 with suppress(TimeoutError):
                     await asyncio.wait_for(self.wake.wait(), timeout)
-                continue
-            self.active = task
-            self.fault("claim")
-            self.current_task = asyncio.create_task(self.dispatch(task))
-            pulse = asyncio.create_task(self.heartbeat(task))
-            started = self.clock.elapsed()
-            try:
-                await self.current_task
-            except asyncio.CancelledError:
-                with s.tx():
-                    s.release(task, "interrupted")
-            except Exception as exc:  # noqa: BLE001 - worker isolation boundary
-                self.fail(task, exc)
-            finally:
-                if self.boosted:
-                    self.boost(False, task)
-                pulse.cancel()
-                with suppress(asyncio.CancelledError):
-                    await pulse
-                if task["intention"]:
-                    s.q(
-                        "update intentions set seconds=seconds+? where id=?",
-                        (self.clock.elapsed() - started, task["intention"]),
-                    )
-                self.active = None
-                self.current_task = None
-                await asyncio.sleep(0)
+        finally:
+            for _, work in self.workers.values():
+                work.cancel()
+            await asyncio.gather(*monitors)
 
-    async def heartbeat(self, t):
+    async def supervise(self, task, work):
+        s = self.s
+        pulse = asyncio.create_task(self.heartbeat(task, work))
+        started = self.clock.elapsed()
+        try:
+            await work
+        except asyncio.CancelledError:
+            with s.tx():
+                s.release(task, "interrupted")
+            if (
+                task.get("borrowed")
+                and not self.closing
+                and self.provider.quarantined
+                and s.control()["mode"] == "running"
+            ):
+                await self.provider.reclaim_speaker()
+        except Exception as exc:  # noqa: BLE001 - worker isolation boundary
+            self.fail(task, exc)
+        finally:
+            pulse.cancel()
+            with suppress(asyncio.CancelledError):
+                await pulse
+            if self.boosted and task["kind"] == "chat":
+                self.boost(False, task)
+            if task["intention"]:
+                s.q(
+                    "update intentions set seconds=seconds+? where id=?",
+                    (self.clock.elapsed() - started, task["intention"]),
+                )
+            del self.workers[task["id"]]
+            self.foreground()
+            self.wake.set()
+
+    async def heartbeat(self, t, work):
         while True:
             await asyncio.sleep(self.cfg.lease / 3)
             if not self.s.renew(t):
-                if self.current_task:
-                    self.current_task.cancel()
+                work.cancel()
                 return
 
     def fail(self, t, exc):
@@ -273,6 +333,13 @@ class Runtime(Views):
                 wait,
                 True,
             )
+            if answer_id and not retry:
+                self.s.q(
+                    """update tasks set status='cancelled',payload='{}'
+                    where kind='ponder' and status in ('queued','retry-wait','blocked')
+                    and json_extract(payload,'$.answer')=?""",
+                    (answer_id,),
+                )
             if partial:
                 self.s.q(
                     "update turns set status='interrupted',text=? where id=?",
@@ -332,6 +399,29 @@ class Runtime(Views):
         options = {"fixed": p.models[0]} if self.cfg.baseline and p.models else {}
         if chat_model and not self.cfg.baseline:
             options["fixed"] = chat_model
+        # Only choose idle, jointly measured runners. Respect role and schema
+        # eligibility, explicit requests, identity analysis and Turbo routing.
+        if (
+            p.runners
+            and not options
+            and self.capacity() > 1
+            and role != "conversation"
+            and t["kind"] != "analyze"
+        ):
+            busy = {item["model"] for item in self.timeline.live.values()}
+            for candidate in p.runners[1:]:
+                if candidate in busy:
+                    continue
+                try:
+                    self.route(role, size, maximum, fixed=candidate)
+                except ProviderError as exc:
+                    if exc.code != "unsupported":
+                        raise
+                else:
+                    options["fixed"] = candidate
+                    break
+        if t.get("borrowed") and p.runners:
+            options["fixed"] = p.runners[0]
         model = self.route(role, size, maximum, **options)
         if role == "conversation" and self.chat_pair and model == p.pair[0]:
             tick = self.chat_pair.speaking
@@ -344,6 +434,13 @@ class Runtime(Views):
         run = self.s.reserve(t, role, model, p.last_route, size + maximum)
         start = self.clock.elapsed()
         usage = None
+        trace = self.timeline.start(run, t, model, role, resources()["ram_percent"])
+
+        def observe():
+            self.timeline.packet()
+            if tick:
+                tick()
+
         try:
             self.fault("generation")
             wire_schema = schema.model_json_schema() if schema else None
@@ -362,7 +459,7 @@ class Runtime(Views):
                 simulated=simulated if self.cfg.demo else None,
                 on_delta=callback,
                 role=role,
-                **({"tick": tick} if tick else {}),
+                **({"tick": observe} if tick or not self.cfg.demo else {}),
             )
             usage = result.model_dump(exclude={"text"})
             if not result.simulated:
@@ -383,8 +480,19 @@ class Runtime(Views):
                 exc.code if isinstance(exc, ProviderError) else type(exc).__name__,
             )
             raise
+        finally:
+            timing = self.timeline.finish(run, trace)
+            self.s.event("inference_timing", **timing)
+            if role == "conversation" and usage and "overlap" in timing:
+                self.last_overlap = usage["overlap"] = timing["overlap"]
         self.s.settle(t, run, "completed", self.clock.elapsed() - start, usage)
         return out
+
+    def worker_busy(self):
+        occupied = sum(
+            t["kind"] != "chat" and not job.done() for t, job in self.workers.values()
+        )
+        return self.capacity() > 1 and occupied >= self.capacity() - 1
 
     def quiet(self):
         start, end = self.cfg.quiet_start, self.cfg.quiet_end
@@ -523,7 +631,7 @@ class Runtime(Views):
                     + encode(self.observations())
                 )
             clarification = None
-            if self.cfg.collaborative:
+            if self.cfg.collaborative and not self.worker_busy():
                 note, links = await dialogue.brief(
                     self, t, identity, params, encode(evidence(hits))
                 )
@@ -624,8 +732,16 @@ class Runtime(Views):
                 and not clarification
                 and not self.provider.quarantined
                 and not chat_model
+                and not self.worker_busy()
             ):
-                self.chat_pair = parallel.ChatPair(self, t, params, identity)
+                if self.loop_task:
+                    # Research owns a durable lease. It may finish before or after
+                    # the reply, and reads only messages through the user turn.
+                    with s.tx():
+                        dialogue.enqueue(s, params, owner, early=True)
+                    self.wake.set()
+                else:
+                    self.chat_pair = parallel.ChatPair(self, t, params, identity)
             try:
                 answer = await self.infer(
                     t,
