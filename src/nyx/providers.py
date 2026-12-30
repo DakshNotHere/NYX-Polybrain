@@ -11,6 +11,7 @@ import platform
 import re
 import time
 from collections.abc import Awaitable, Callable
+from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -196,6 +197,7 @@ class Provider:
         self.last_route: dict[str, Any] = {}
         self._slot = asyncio.Lock()
         self._background_slot = asyncio.Lock()
+        self.pair: tuple[str, str] | None = None
         self._report: Report | None = self._simulated_report() if demo else None
 
     def bind_quarantine(self, home: Path) -> None:
@@ -277,6 +279,8 @@ class Provider:
     @property
     def slots(self) -> int:
         """A second role can proceed only after an observed overlap test."""
+        if self.pair:
+            return 2
         return (
             2
             if (
@@ -406,6 +410,7 @@ class Provider:
         return self._report.model_dump(by_alias=True) if self._report else {}
 
     def load(self, report: dict) -> None:
+        self.pair = None
         try:
             parsed = Report.model_validate(report)
         except ValidationError:
@@ -526,6 +531,7 @@ class Provider:
         max_tokens: int = 256,
         simulated: str | None = None,
         role: str = "conversation",
+        tick: Callable[[], None] | None = None,
     ) -> Result:
         self._admit(model, messages, max_tokens)
         lane = (
@@ -533,7 +539,15 @@ class Provider:
             if (self.slots == 2 and role != "conversation" and model != self.models[0])
             else self._slot
         )
-        async with lane:
+        async with AsyncExitStack() as locks:
+            if self.pair:
+                # One stream per runner. Unmeasured models need both locks.
+                if model != self.pair[1]:
+                    await locks.enter_async_context(self._slot)
+                if model != self.pair[0]:
+                    await locks.enter_async_context(self._background_slot)
+            else:
+                await locks.enter_async_context(lane)
             if self.quarantined and not (
                 role == "conversation"
                 and self.separate_chat()
@@ -571,7 +585,7 @@ class Provider:
                         raise ProviderError("uncalibrated")
                     await self._show(model)
                     return await self._chat(
-                        model, messages, max_tokens, schema, on_delta, role
+                        model, messages, max_tokens, schema, on_delta, role, tick=tick
                     )
             except TimeoutError:
                 raise ProviderError("timeout") from None
@@ -584,6 +598,8 @@ class Provider:
         schema: dict | None = None,
         on_delta: Delta | None = None,
         role: str = "conversation",
+        *,
+        tick: Callable[[], None] | None = None,
     ) -> Result:
         payload: dict[str, Any] = {
             "model": model,
@@ -642,6 +658,8 @@ class Provider:
                         if not isinstance(part, str):
                             raise ProviderError("invalid")
                         if part:
+                            if tick:
+                                tick()
                             parts.append(part)
                             if first is None and part.strip():
                                 first = time.perf_counter() - start

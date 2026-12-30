@@ -359,7 +359,7 @@ async def run(args):
         raise UsageError(
             f"Check config.toml. For a new profile run nyx init --profile {args.profile}."
         ) from exc
-    if cmd in ("benchmark", "calibrate", "suggest"):
+    if cmd in ("benchmark", "calibrate", "suggest", "parallel"):
         p = adapter(cfg)
         if cmd == "suggest":
             return await p.suggest()
@@ -374,6 +374,13 @@ async def run(args):
                     "An interrupted request is still quarantined. "
                     "Follow the recovery procedure in docs/providers.md before recalibrating."
                 )
+            if cmd == "parallel":
+                from .parallel import measure
+
+                p.load(json.loads((cfg.home / "calibration.json").read_text("utf8")))
+                trial = await measure(p, max(5, args.repeats))
+                save(cfg.home / "parallel.json", trial)
+                return trial
             if cmd == "benchmark":
                 report = await p.benchmark(
                     repeats=args.repeats, probe_turbo=args.probe_turbo
@@ -435,6 +442,7 @@ def main():
             "doctor",
             "benchmark",
             "calibrate",
+            "parallel",
             "suggest",
             "serve",
             "index",
@@ -472,6 +480,8 @@ def main():
         help="Try a measured 35B probe even if the estimated memory reserve is low",
     )
     args = parser.parse_args()
+    if args.command == "parallel" and (args.profile != "live" or args.repeats > 50):
+        parser.error("parallel requires --profile live and at most 50 repeats")
     if args.probe_turbo and (
         args.command not in ("calibrate", "benchmark") or args.profile != "live"
     ):
@@ -488,6 +498,10 @@ def main():
             print(json.dumps(result, ensure_ascii=True, indent=2))
             if args.command == "doctor" and not result["ready"]:
                 raise SystemExit(1)
+            if args.command == "parallel" and not result["passed"]:
+                raise UsageError(
+                    "Overlap trial failed. Serial dispatch remains enabled."
+                )
             if (
                 args.profile == "live"
                 and args.command == "benchmark"

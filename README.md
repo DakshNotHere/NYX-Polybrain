@@ -20,11 +20,13 @@ Choose **App refresh** in the menu or Classic toolbar to reload installed HUD ch
 
 **Turbo** requests a calibrated 35B model for reasoning, evaluation and planning. It leaves chat on its usual model and reflection on 14B in the standard three-model setup. If 35B is unavailable or exceeds the current limits, NYX shows a fallback and tries 14B. Hover over Turbo to see the planned worker.
 
-In a live profile with multiple models, ordinary replies start with a short 14B reasoning brief. The 4B speaker uses the active personality's written voice and relevant traits. Expand **roles used** under a reply to see completed calls. The serial Ollama service runs them in sequence. Explicit investigation requests still use the separate project workflow.
+In a live profile with multiple models, ordinary replies start with a short 14B reasoning brief. The 4B speaker uses the active personality's written voice and relevant traits. Expand **roles used** under a reply to see completed calls. After a successful overlap trial, NYX starts 14B evidence extraction as the 4B reply streams. The HUD shows the observed overlap in milliseconds. The reasoning brief still precedes the reply, and Turbo uses the exclusive path. Explicit investigation requests still use the separate project workflow.
 
 After an exchange, NYX reviews up to six recent messages. Research extracts evidence, reflection proposes a conclusion, evaluation can reject it and planning suggests how to use an accepted conclusion. Future briefs can use it as tentative context in the same chat and personality. A new turn interrupts idle work. NYX resumes unfinished reviews after restart. If the most recent reply goes unanswered, a live profile schedules a self-review after 60 seconds. It revisits the answer at intervals of 2–30 minutes, checking assumptions, alternatives and consistency. A new message ends the old timer. Silence supplies no evidence of user approval. Background review respects Pause, resource pressure and the daily allowance. Set `coordination = "single"` to skip the extra dialogue passes.
 
 **Auto Turbo** in the menu lets NYX request one 35B critique on a philosophical turn. The 14B worker decides whether a second opinion would help. The Turbo badge indicates the temporary switch. The browser console and runtime events record both transitions. Turning Auto Turbo off leaves manual Turbo available. NYX can inspect its own sanitized runtime counters and model assignments, schedule reviews and adjust adaptive traits. No OS command execution or desktop access is granted by these controls.
+
+With the desktop stopped and its dedicated Ollama service running, use `uv run nyx parallel --profile live` after calibration to test the 4B and 14B pair. See [provider checks](docs/providers.md) for the acceptance limits. Removing the profile's `parallel.json` with the app stopped restores sequential operation.
 
 ## Personalities
 

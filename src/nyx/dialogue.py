@@ -273,7 +273,7 @@ def schedule_review(s, params, owner):
     s.q("update tasks set status='retry-wait',due=? where id=?", (s.now() + 60, key))
 
 
-def enqueue(s, params, owner):
+def enqueue(s, params, owner, research=None):
     schedule_review(s, params, owner)
     # A newer exchange includes recent context and supersedes unfinished reviews.
     s.q(
@@ -287,7 +287,8 @@ def enqueue(s, params, owner):
         {
             **{k: params[k] for k in ("session", "turn", "answer")},
             "personality": owner,
-            "stage": 0,
+            "stage": 1 if research else 0,
+            **(research or {}),
         },
         priority=9
         if personality.philosophical(s.get("turns", params["turn"])["text"])

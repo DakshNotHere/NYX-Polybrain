@@ -566,6 +566,18 @@ def signals(text):
     return effects, 0.9 if explicit else 0.52, reflective
 
 
+def anchored(cfg, current, proposed, pulse=False):
+    """Preserve strong baseline traits while allowing explicitly edited outliers."""
+    if abs(cfg.baseline) < 65:
+        return proposed
+    low, high = max(-100, cfg.baseline - 20), min(100, cfg.baseline + 20)
+    # A manual edit outside the band may move back gradually, never snap.
+    bounded = clamp(proposed, min(low, current), max(high, current))
+    if pulse and abs(bounded - current) < 1:
+        return current + (1 if current < cfg.baseline else -1)
+    return bounded
+
+
 def project(body, role, effects=None, reflective=False, *, style_only=False):
     if body.template.mode == "off":
         return ""
@@ -586,9 +598,15 @@ def project(body, role, effects=None, reflective=False, *, style_only=False):
         live = auto and not cfg.lock and v.variability > 0
         offset = effects.get(key, 0) * 0.36 if live else 0
         value = clamp(v.current + (v.mood if live else 0) + offset)
+        if live and abs(cfg.baseline) >= 65 and abs(v.current - cfg.baseline) <= 20:
+            # Leave room for a temporary emotional response without inverting
+            # the character's habitual position.
+            value = clamp(value, cfg.baseline - 40, cfg.baseline + 40)
         if abs(value) < 12:
             continue
         priority = abs(value) + 2 * abs(offset)
+        if abs(cfg.baseline) >= 65:
+            priority += 12
         if auto and body.state.steps:
             priority += min(40, abs(v.trace)) + abs(v.mood)
         if reflective and a.domain in ("Identity", "Philosophy"):
@@ -723,7 +741,7 @@ def learn(s, key, revision, effects, reliability, source, *, pulse=False, adjust
             step = 1 if direction > 0 else -1
             if abs(before + step) > 100:
                 step = -step
-            v.current = before + step
+            v.current = anchored(cfg, before, before + step, pulse=True)
             changed = True
         if not impact:
             changed |= bool(prior or previous_mood)
@@ -744,6 +762,7 @@ def learn(s, key, revision, effects, reliability, source, *, pulse=False, adjust
             target = clamp(before + delta)
             if not pulse or abs(target - before) > 1:
                 v.current = target
+        v.current = anchored(cfg, before, v.current, pulse)
         if state.steps % 3 == 0:
             surprise = abs(impact - prior) / 100
             stability = abs(v.current / 100) ** 2

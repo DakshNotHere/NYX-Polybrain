@@ -35,6 +35,8 @@ class Views:
         ).fetchone()
         self.auto_turbo = not policy or json.loads(policy[0])["enabled"]
         self.boosted = False
+        self.chat_pair = None
+        self.last_overlap = None
 
     def boost(self, enabled, task):
         if self.boosted == enabled:
@@ -153,6 +155,13 @@ class Views:
             return {
                 **s.control(),
                 "profile": s.cfg.profile,
+                "parallel_pair": self.provider.pair,
+                "last_overlap": self.last_overlap,
+                "parallel_active": bool(
+                    self.chat_pair
+                    and self.chat_pair.job
+                    and not self.chat_pair.job.done()
+                ),
                 "models": models,
                 "turbo": self.turbo or self.boosted,
                 "auto_turbo": self.auto_turbo,
@@ -216,13 +225,16 @@ class Views:
             }
             if answers:
                 for run in s.rows(
-                    """select json_extract(t.payload,'$.answer') as answer,r.model,r.role
+                    """select json_extract(t.payload,'$.answer') as answer,r.model,r.role,
+                    json_extract(r.usage,'$.overlap') as overlap
                     from tasks t join runs r on t.id=r.task
                     where t.kind in ('chat','ponder') and r.status='completed'
                     and json_extract(t.payload,'$.answer') in (select value from json_each(?))
                     order by r.rowid""",
                     encode(list(answers)),
                 ):
+                    if run["overlap"]:
+                        answers[run["answer"]]["overlap"] = json.loads(run["overlap"])
                     answers[run["answer"]].setdefault("participants", {})[
                         run["role"]
                     ] = run["model"]

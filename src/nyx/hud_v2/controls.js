@@ -3,7 +3,11 @@ function showParticipants(container, record) {
   const runs=Object.entries(record.participants||{});
   if (!runs.length) return;
   const group=el("details", undefined, "contributors");
-  group.append(el("summary",runs.length===1?"1 role used":runs.length+" roles used"));
+  const overlap=record.overlap;
+  const parallel=overlap?.seconds>0 && overlap.switches>=4;
+  const label=runs.length===1?"1 role used":runs.length+" roles used";
+  group.append(el("summary",label+(parallel?" · "+Math.round(overlap.seconds*1000)+" ms overlap":"")));
+  if (parallel) group.append(el("div","Reply and research · "+overlap.switches+" switches between streaming outputs"));
   for(const [role,model] of runs)group.append(el("div",role+" · "+model));
   container.append(group);
 }

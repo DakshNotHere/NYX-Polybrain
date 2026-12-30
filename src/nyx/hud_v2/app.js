@@ -331,6 +331,10 @@ function buildTruthfulSnapshot() {
     activeRegions.coordinator = 0.78;
     activeRegions.scheduler = 0.64;
   }
+  if(state.parallel_active) {
+    activeRegions.conversational=0.93;
+    activeRegions.research=0.93;
+  }
   for (const [regionId, entry] of Object.entries(regionActivity)) {
     const age = (now - entry.ts) / 1000;
     const strength = entry.value * Math.exp(-age / 2.8);

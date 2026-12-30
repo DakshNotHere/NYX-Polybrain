@@ -300,7 +300,7 @@ class Store:
         with self.tx():
             if not self.current(t):
                 raise RuntimeError("stale task")
-            if t["kind"] != "chat":
+            if t["kind"] != "chat" or role == "research":
                 self.q("insert or ignore into daily(day) values(?)", (day,))
                 if not self.q(
                     "update daily set tokens=tokens+? where day=? and tokens+?<=?",
@@ -357,7 +357,7 @@ class Store:
             )
             if (
                 current
-                and t["kind"] != "chat"
+                and (t["kind"] != "chat" or run["role"] == "research")
                 and usage
                 and all(
                     type(usage.get(k)) is int and usage[k] >= 0

@@ -8,7 +8,7 @@ import secrets
 from contextlib import suppress
 from datetime import datetime
 
-from . import analysis, dialogue, memory, personality
+from . import analysis, dialogue, memory, parallel, personality
 from .cognition import (
     check_reaction,
     direct_task,
@@ -76,6 +76,7 @@ class Runtime(Views):
         file = cfg.home / "calibration.json"
         if not provider and not cfg.demo and file.exists():
             p.load(json.loads(file.read_text("utf8")))
+            parallel.restore(p, cfg.home)
         store = Store(cfg, clock)
         try:
             p.bind_quarantine(cfg.home)
@@ -143,6 +144,8 @@ class Runtime(Views):
             self.fault("ack")
         result, new = self.change(path, data)
         if new:
+            if self.chat_pair and path in ("/turns", "/controls", "/sessions/purge"):
+                self.chat_pair.cancel()
             if (
                 self.current_task
                 and self.active
@@ -322,6 +325,7 @@ class Runtime(Views):
         maximum=400,
         record_count=None,
         chat_model=None,
+        tick=None,
     ):
         p = self.provider
         size = estimate(messages)
@@ -329,6 +333,8 @@ class Runtime(Views):
         if chat_model and not self.cfg.baseline:
             options["fixed"] = chat_model
         model = self.route(role, size, maximum, **options)
+        if role == "conversation" and self.chat_pair and model == p.pair[0]:
+            tick = self.chat_pair.speaking
         t["role"] = role
         p.last_route.update(
             task_kind=t["kind"], reviewed=self.cfg.reviewed, baseline=self.cfg.baseline
@@ -356,6 +362,7 @@ class Runtime(Views):
                 simulated=simulated if self.cfg.demo else None,
                 on_delta=callback,
                 role=role,
+                **({"tick": tick} if tick else {}),
             )
             usage = result.model_dump(exclude={"text"})
             if not result.simulated:
@@ -606,15 +613,35 @@ class Runtime(Views):
                     },
                     {"role": "user", "content": encode(clarification)},
                 ]
-            answer = await self.infer(
-                t,
-                "conversation",
-                msgs,
-                demo,
-                callback=None if feedback or clarification else delta,
-                maximum=maximum,
-                chat_model=chat_model,
-            )
+            research = None
+            if (
+                self.provider.pair
+                and self.cfg.collaborative
+                and self.cfg.background
+                and not self.turbo
+                and not self.pressure
+                and not feedback
+                and not clarification
+                and not self.provider.quarantined
+                and not chat_model
+            ):
+                self.chat_pair = parallel.ChatPair(self, t, params, identity)
+            try:
+                answer = await self.infer(
+                    t,
+                    "conversation",
+                    msgs,
+                    demo,
+                    callback=None if feedback or clarification else delta,
+                    maximum=maximum,
+                    chat_model=chat_model,
+                )
+                if self.chat_pair:
+                    research = await self.chat_pair.join()
+            finally:
+                pair, self.chat_pair = self.chat_pair, None
+                if pair:
+                    await pair.close()
             if clarification:
                 if (
                     len(answer) > 200
@@ -645,6 +672,6 @@ class Runtime(Views):
                     s, owner, revision, effects, reliability, "dialogue", pulse=True
                 )
                 if self.cfg.collaborative and self.cfg.background:
-                    dialogue.enqueue(s, params, owner)
+                    dialogue.enqueue(s, params, owner, research)
             if not pending and eligible(text):
                 s.enqueue("scan", {"turn": turn["id"], "personality": owner})
