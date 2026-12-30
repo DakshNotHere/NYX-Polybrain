@@ -1,0 +1,7 @@
+# NYX project logs
+
+Dated project assessments and development milestones. Preserve each entry as a snapshot so later reviews can compare progress against the same goals.
+
+| Log | Date | Entry | Code assessed |
+|---|---|---|---|
+| 001 | 2026-12-30 | [Polybrain progress audit · 36 goals, 58.6% estimated completion](2026-12-30-polybrain-progress-audit.md) | `3442e71` |

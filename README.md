@@ -1,138 +1,217 @@
-# NYX Polybrain
+<div align="center">
 
-NYX runs locally. The default browser interface combines chat, a 3D view of the Polybrain and an inspector for evidence, memories and unfinished investigations. Closing the tab lets background work continue.
+<img src="docs/assets/nyx-banner.png" alt="NYX Polybrain — Local cognitive research prototype" width="100%">
 
-## Windows desktop
+<br/>
 
-From the checkout, run `uv sync --locked` once. Open `NYX.exe` or run `.\NYX.exe --profile live` to select the configured live profile. First launch asks for a local access code. The optional remembered code stays in Windows Credential Manager. Use `.\NYX.exe --credentials` to change it. The tray menu can reopen the HUD and stop NYX.
+[![Offline checks](https://github.com/DakshNotHere/NYX-Polybrain/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DakshNotHere/NYX-Polybrain/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-242128?style=flat-square)
+![Research prototype](https://img.shields.io/badge/status-research_prototype-a71e31?style=flat-square)
 
-The launcher uses the new HUD at `/hud`. A browser opened from the CLI uses the same interface at `/`. The menu links to the classic view at `/classic`. The visualization reads activity from the runtime. Its simulation preview is separate from live model output.
+[Quick start](#quick-start) &nbsp;·&nbsp; [Architecture](#how-polybrain-works) &nbsp;·&nbsp; [Personality matrix](#256-trait-dynamic-personality-matrix) &nbsp;·&nbsp; [Progress & evidence](#progress-benchmarks-and-limits) &nbsp;·&nbsp; [Operator guide](docs/guide.md) &nbsp;·&nbsp; [Progress log](logs/README.md)
 
-Live mode needs the model installation and benchmark below. On Windows, the launcher starts the standard per-user Ollama installation if the configured dedicated serial endpoint at 127.0.0.1 port 11566 is offline. It leaves the provider available after the HUD closes. Existing Ollama services and other endpoints are left alone.
+</div>
 
-**Start with the demo profile.** It exercises the real scheduler, storage, file tools, recovery and HUD with simulated model replies. Live results and owner assessments have separate acceptance criteria in the [implementation plan](docs/NYX_IMPLEMENTATION_PLAN.md). See the [foundation specification](docs/NYX_POLYBRAIN_FOUNDATION.md) and [development log](docs/progress.md).
+---
 
-## Chats and restart
+**NYX Polybrain** is a local-first cognitive research prototype that gives a conversation a second life. Instead of folding dialogue, reflection, evidence checks, and planning into a single prompt, it coordinates specialized local model roles around a persistent SQLite + FTS5 memory store. When you send a message—or walk away from one—separate workers can look for contradictions, revisit assumptions, gather grounded citations, and surface a provisional proposal in the Inbox for your review.
 
-Choose **New chat** for a fresh transcript. **History** lists chats with saved messages. NYX still shares memory and personality across chats. **Purge chat** asks for confirmation before deleting that conversation and forgetting its recall records. Replies and investigations that depend on those records can be withdrawn. Personality development, external files and backups are preserved.
+> **Status at a glance:** Built and verified locally on commit `3442e71`. The **demo profile** uses scripted replies with the real scheduler, storage, recovery, and 3D HUD (no model downloads required). The **live profile** runs local models through Ollama. Sustaining useful independent investigations over days without new prompts remains an open research problem.
 
-Choose **App refresh** in the menu or Classic toolbar to reload installed HUD changes and keep the current chat draft. If NYX detects backend code changes, it offers **Restart NYX**. Restart reloads the runtime and settings while the tray launcher and Ollama stay open. Other tabs need to reconnect. Updates to the launcher, CLI supervisor or dependencies still require exiting through the tray and relaunching NYX.exe.
+---
 
-**Turbo** requests a calibrated 35B model for reasoning, evaluation and planning. It leaves chat on its usual model and reflection on 14B in the standard three-model setup. If 35B is unavailable or exceeds the current limits, NYX shows a fallback and tries 14B. Hover over Turbo to see the planned worker.
+## Interface showcase
 
-In a live profile with multiple models, ordinary replies start with a short 14B reasoning brief. The 4B speaker uses the active personality's written voice and relevant traits. Expand **roles used** under a reply to see completed calls. After a successful overlap trial, NYX starts 14B evidence extraction as the 4B reply streams. The HUD shows the observed overlap in milliseconds. The reasoning brief still precedes the reply, and Turbo uses the exclusive path. Explicit investigation requests still use the separate project workflow.
+<div align="center">
+  <img src="docs/assets/nyx-brain-demo.gif" width="88%" alt="Animated real-time Three.js 3D constellation brain rotating inside the NYX Polybrain HUD using simulated demo events">
+  <br/>
+  <sub>Real-time WebGL constellation brain (<code>UI by User</code>, Three.js + custom GLSL) integrated into the default HUD. Shown running on <code>DEMO · SIMULATED</code> events.</sub>
+</div>
 
-After an exchange, NYX reviews up to six recent messages. Research extracts evidence, reflection proposes a conclusion, evaluation can reject it and planning suggests how to use an accepted conclusion. Future briefs can use it as tentative context in the same chat and personality. A new turn interrupts idle work. NYX resumes unfinished reviews after restart. If the most recent reply goes unanswered, a live profile schedules a self-review after 60 seconds. It revisits the answer at intervals of 2–30 minutes, checking assumptions, alternatives and consistency. A new message ends the old timer. Silence supplies no evidence of user approval. Background review respects Pause, resource pressure and the daily allowance. Set `coordination = "single"` to skip the extra dialogue passes.
+<br/>
 
-**Auto Turbo** in the menu lets NYX request one 35B critique on a philosophical turn. The 14B worker decides whether a second opinion would help. The Turbo badge indicates the temporary switch. The browser console and runtime events record both transitions. Turning Auto Turbo off leaves manual Turbo available. NYX can inspect its own sanitized runtime counters and model assignments, schedule reviews and adjust adaptive traits. No OS command execution or desktop access is granted by these controls.
+![NYX demo HUD with conversation panel on the left, crimson 3D constellation brain in the center, and runtime assignments inspector on the right](docs/assets/nyx-hud.jpg)
 
-With the desktop stopped and its dedicated Ollama service running, use `uv run nyx parallel --profile live` after calibration to test the 4B and 14B pair. See [provider checks](docs/providers.md) for the acceptance limits. Removing the profile's `parallel.json` with the app stopped restores sequential operation.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/nyx-hud_contradiction.jpg" alt="Contradiction demo showing chat turns, source pills, Inbox notification, and expanded provisional proposal">
+      <br/>
+      <sub><b>Contradiction → grounded proposal.</b> Synthetic battery logs exercise the real scheduler, source citations, and Inbox delivery under <code>demo</code> scripted replies.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/nyx-hud_focus.jpg" alt="Full-bleed Focus mode displaying the rotating crimson 3D constellation brain with minimal glass controls">
+      <br/>
+      <sub><b>Focus mode.</b> Collapse Chat and Inspector to explore the anatomical constellation, camera presets, event paths, Color Lab, and Tune Lab.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/nyx-hud_personality.jpg" alt="Personality matrix dialog showing active revision, 256 traits, Philosophy domain, meaning bipolar slider, and baseline controls">
+      <br/>
+      <sub><b>Personality matrix manager.</b> Inspect all 256 bipolar axes, edit baselines or variability, lock traits, pin snapshots, and import or export JSON state.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/nyx-hud-palettes.jpg" alt="Three-panel comparison of the 3D constellation brain in Crimson default, Cyan side profile, and Amber front profile">
+      <br/>
+      <sub><b>Live palette and angle controls.</b> Crimson default alongside Cyan side and Amber front profiles rendered directly in the HUD (custom colors stay unsaved).</sub>
+    </td>
+  </tr>
+</table>
 
-## Personalities
+<sub>The redesigned 3D HUD is served at <code>/</code> (and <code>/hud</code> via the Windows launcher). The original interface remains available as a fallback at <code>/classic</code>.</sub>
 
-Choose **New personality** in the menu or **+ Personality** in Classic. Type a description in your own words, name it and choose **Create & analyze** on a live profile. No chat history is required. The local model returns numbers for 256 traits and adaptability for 16 domains. NYX preserves your wording and automatically includes relevant scores in each role's instructions. Inspect **Prompt preview and trait values**, edit any scores and choose **Activate** to use the personality. **Create personality** skips AI analysis.
+---
 
-To rescore an existing personality, save your description and select **Analyze personality → Analyze saved description**. Alternatively, **Use chats instead** samples up to 12 recent messages apiece from one to four selected chats within the context limit. Analysis preserves locked traits and saves a recovery snapshot before applying changes. The [matrix guide](docs/reports/personality.md) covers development, snapshots and JSON recovery.
+## How Polybrain works
 
-## Run from a checkout
+In the standard live multi-model profile, NYX assigns distinct cognitive roles rather than forcing one model call to speak, verify, and plan simultaneously. Every task runs under fenced SQLite leases, checkpoints, and RAM pressure thresholds so a foreground turn can interrupt background work cleanly and recover across restarts.
 
-Use Git, uv and Python 3.12 with SQLite FTS5 on Windows or Linux. The repository pins Python 3.12. uv can provision it during setup. The first sync needs network access or a populated uv cache. Subsequent demo runs need no inference service. Run commands from the repository root so the editable install can find the evaluation fixtures.
+```mermaid
+flowchart LR
+  User["User turn"] --> Coord["Coordinator & Router"]
+  Coord -->|"standard path"| Reason["Reasoning (14B brief)"]
+  Reason --> Conv["Conversation (4B speaker)"]
+  Conv --> User
 
-~~~powershell
+  Coord -. "Turbo / Auto Turbo (exclusive)" .-> Turbo["Turbo (35B-A3B)"]
+  Turbo -. "limit or unavailable" .-> Reason
+
+  Conv -. "measured overlap (451-606 ms)" .-> Research["Research (14B evidence)"]
+  Conv -->|"post-exchange or 60s unanswered"| Review["Background Review"]
+  Review --> Research
+  Research --> Reflect["Reflection (14B proposal)"]
+  Reflect --> Eval["Evaluation (critique)"]
+  Eval --> Plan["Planning (next step)"]
+
+  Research --> Store[("SQLite + FTS5 Store")]
+  Plan --> Store
+  Store --> Inbox["Inbox Proposal + Sources"]
+  Inbox --> User
+
+  Matrix["256-Trait Personality Matrix"] -. "8/10 chat cues" .-> Conv
+  Matrix -. "4 role cues" .-> Reflect
+```
+
+| Role | Default live model | Responsibility |
+| --- | --- | --- |
+| **Reasoning** | `qwen3:14b` | Produces a short brief before the reply in the standard multi-model path. |
+| **Conversation** | `qwen3.5:4b` | Fast speaker with thinking disabled, shaped by the active personality voice and cues. Expand **roles used** under any reply to inspect completed calls. |
+| **Research** | `qwen3:14b` | Extracts source-grounded evidence. After a successful `nyx parallel` calibration trial, can overlap with 4B streaming reply generation. |
+| **Reflection** | `qwen3:14b` | Reviews up to six recent exchanges—and revisits unanswered live replies after 60 seconds (then every 2–30 minutes)—to test assumptions and propose follow-ups. |
+| **Evaluation & Planning** | `qwen3:14b` / `qwen4:35b-a3b` | Critiques proposals and schedules next steps. **Turbo** (manual or Auto Turbo on philosophical turns) routes selected work to a calibrated 35B model exclusively, falling back to 14B. |
+
+Background work respects **Pause**, **Stop**, RAM high/low watermarks (88% / 82% in the measured host profile; 85% / 75% default), and daily allowances. Set `coordination = "single"` to skip extra dialogue passes.
+
+---
+
+## 256-trait dynamic personality matrix
+
+<img src="docs/assets/nyx-architecture-matrix.svg" alt="NYX 256-Trait Dynamic Personality Matrix showing 16 domains by 16 bipolar axes and drift guards" width="100%">
+
+- **Fixed schema, separate state:** [src/nyx/traits.py](src/nyx/traits.py) defines 16 domains × 16 bipolar axes (`−100` to `+100`). Neither the UI nor inference can invent ad-hoc axes. Original baselines stay immutable while live development tracks separately.
+- **Role-scoped injection:** Ordinary dialogue receives up to **8** behavioral cues (2 Affect, 2 Voice, 2 Dialogue, 2 top remaining), philosophical dialogue up to **10**, and cognitive roles up to **4**. Analyzed profiles append compact `[key, score, variability]` tags; provisional provenance stays out of prompts.
+- **Bounded drift and continuity:** Temporary mood (`±32`, 53% retention) and longer evidence trace (85% retention) dampen oscillation. For strong habitual traits (`|baseline| ≥ 65`), automatic learning stays within `±20` of baseline and momentary context within `±40`.
+- **Owner control:** Score custom written descriptions locally with **Create & analyze** (no chat history required), lock individual axes, switch to **Manual** or **Off**, retain the original revision plus 12 snapshots, or export/import JSON state (configuration-only or full state).
+
+Full mechanics, legacy reference notes, and recovery formats live in [docs/reports/personality.md](docs/reports/personality.md).
+
+---
+
+## Progress, benchmarks and limits
+
+<img src="docs/assets/nyx-progress.svg" alt="36-goal weighted progress audit showing 58.6 percent overall completion and replication comparison of 28/30 versus 14/30 additional research checks" width="100%">
+
+Every figure below comes directly from the repository logs, test suite, and live experiment reports—along with what it does **not** prove.
+
+| Check | Recorded result | Honest caveat |
+| --- | --- | --- |
+| **Offline test suite** | 439 non-live tests collected (435 in the full run + 4 parallelism/consistency tests separately; 1 live test deselected) | Offline coverage cannot establish live conversational quality. |
+| **Replication study** (`76a8617`) | **28/30** additional research checks vs **14/30** fixed model (`10/10` vs `6/10` complete, `8/10` vs `8/10` missing, **`10/10` vs `0/10` conflicting**) | Used synthetic documents and an earlier 9B config. Human quality and usefulness ratings remain deferred. |
+| **Mean inference latency** | `5.748s` (NYX) vs `3.389s` (fixed model) — **`1.696×`**, above the `1.5×` target | Scenario-grouped 95% bootstrap diff: `2.190–2.526s` across 5 scenarios. |
+| **Parallel generation** (`3442e71`) | **5/5** controlled trials passed; **`451–606 ms`** observed overlap between 4B speech and 14B research | Client-side streaming overlap does not prove simultaneous GPU kernel execution; Turbo runs exclusively. |
+| **Personality stress test** | **95/95** strong traits retained direction across `1,000` simulated updates and `10` restarts | Stable numbers alone do not establish a natural, recognizable voice over months. |
+
+### Implemented vs. experimental vs. open research
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Local scheduler, SQLite + FTS5 memory, fenced leases, checkpoints & recovery | **Implemented** | Includes backup validation, v1 snapshot restore, chat creation/history/confirmed purge. |
+| 3D constellation HUD, Focus mode, Color/Tune Labs, classic `/classic` fallback | **Implemented** | Real runtime events feed the brain; `SIM` preview stays explicitly labeled. |
+| Windows desktop launcher (`NYX.exe`), Credential Manager DPAPI storage, tray menu | **Implemented** | Detects existing instances, auto-starts per-user Ollama if offline on `127.0.0.1:11566`, authenticated restart. |
+| 256-trait personality matrix, local description scoring, locks, snapshots & JSON | **Implemented** | Long-term natural voice consistency needs longitudinal owner evaluation. |
+| 4B + 14B overlapped generation & Auto Turbo 35B critique | **Experimental** | Covers a specific role pair after `nyx parallel` calibration; Turbo remains exclusive. |
+| Multi-day autonomous curiosity, belief revision & independent research agenda | **Open research** | Rated **52%** in [Log 001](logs/2026-12-30-polybrain-progress-audit.md) — next milestone is an unattended overnight run. |
+| OS control, desktop/app automation, voice, multimodal perception, smart-home | **Deferred / future** | Deliberately weighted at **2%** in the audit (`4.2%` complete); out of scope for the core prototype. |
+
+---
+
+## Quick start
+
+With Git and [uv](https://docs.astral.sh/uv/) installed on Windows or Linux, start the demo without downloading model weights. The first sync installs locked dependencies and can provision Python 3.12.
+
+```sh
+git clone https://github.com/DakshNotHere/NYX-Polybrain.git
+cd NYX-Polybrain
 uv sync --locked --group dev
 uv run nyx init --profile demo
 uv run nyx doctor --profile demo
-uv run pytest -m "not live"
-uv run nyx serve --profile demo
-~~~
+uv run nyx serve --profile demo --port 0
+```
 
-Open the loopback URL printed by the server and enter the single-use pairing code in the page. If the default port 8765 is occupied, add `--port 0` to select a free port. Use a trusted private browser profile. Never share pairing codes or place them in URLs.
+Open the loopback URL printed in the terminal and enter the single-use pairing code. The demo runs scripted replies through the real scheduler, storage, recovery, and 3D HUD. Closing the browser tab leaves the server running; press `Ctrl+C` in the terminal to stop it.
 
-For a quick manual test, send “The prototype battery lasted a long time.” Then send “The battery keeps failing after the update.” Inspect **Intentions**, **Steps**, **Reviews** and **Inbox**. Ask “Hi” after the proposal is ready. Open its source links and acknowledge it. Demo text is scripted and carries no evidence of live model quality.
+### Try a contradiction
 
-- **Pause** holds background work while keeping chat available. **Resume** releases that hold. **Stop** persists a stopped state and exits. Start the service again and select **Resume** to continue.
-- **Ctrl+C** shuts down the process while retaining the previous mode. A new process prints a fresh pairing code. Only a running service advances work.
-- The local store has one writer. Shut down the process before maintenance, changing configuration or benchmarking. A pending external model request can take time to drain after interruption.
+1. Send **`The prototype battery lasted a long time.`**
+2. Follow with **`The battery keeps failing after the update.`**
+3. Watch **Intentions**, **Steps**, and **Reviews** in the Inspector. Once a proposal is ready, send **`Hi`** and inspect the cited sources in **Inbox**.
 
-## Replay the autonomous investigation
+### Windows desktop & live local inference
 
-~~~powershell
+- **Desktop launcher:** After `uv sync --locked`, open **`NYX.exe`** (or run `.\NYX.exe --profile live`). First launch asks for a local access code, optionally remembered via Windows Credential Manager (`.\NYX.exe --credentials` to update or clear it).
+- **Live Ollama setup:** Follow [docs/guide.md](docs/guide.md) to run a dedicated local Ollama instance, configure `config.toml`, run `nyx suggest` and `nyx benchmark`, and calibrate `nyx parallel` before live trials.
+
+### Replay checks and experiments
+
+```sh
+uv run pytest tests -m "not live"
+uv run ruff check src tests eval
+uv run mypy src
 uv run nyx experiment --profile demo
-~~~
+```
 
-The command prints the report directory. Open `main.json` to inspect the synthetic complaint, reply, inferred objective, worker assignments, evidence, critique, revised proposal, interruption and delivery. The development cases cover complete, missing and conflicting records and a separate process restart. Inspect `run.json` for the configuration, fixture digest and revision. `summary.json` reports mechanical checks. Each trial uses a temporary store and grants only the assigned synthetic evidence folder.
+---
 
-To run only the installation, command, HUD, isolation and restore smoke tests, use `uv run pytest -q tests/test_cli.py`. Additional checks are `uv run ruff check` and `uv run mypy src`. Node is optional for the JavaScript syntax test.
+## Development milestones
 
-## Configure local inference
+Reconstructed from the repository history (oldest → newest):
 
-The project runtime never pulls models. Install Ollama and the approved local models first, then check their exact IDs with `ollama list`. The selected trial configuration uses a dedicated Ollama server. Start it in a separate PowerShell terminal and keep that terminal open.
+| Phase | Key commits | Milestone |
+| --- | --- | --- |
+| **Foundation** | `e73f19c` – `623a5cc` | Specification, locked Python 3.12 runtime, profile isolation, SQLite + FTS5 store, fenced leases, recovery snapshots, Ollama probes, and frozen synthetic eval splits. |
+| **Replication & audits** | `bbc8ab7` – `f366b85` | Live paired experiment (`28/30` vs `14/30` additional checks), citation constraints, missed-reminder report, unsolicited-advice guard, and v1 snapshot restore. |
+| **3D HUD & launcher** | `0e2472b` – `c899bff` | Owner-designed `UI by User` WebGL constellation brain integrated as the default `/hud` alongside `/classic`, plus Windows `NYX.exe` tray launcher with Credential Manager auth. |
+| **Personality & Turbo** | `5726853` – `788e432` | 256-trait matrix persisted across roles, chat creation/history/purge, authenticated restart, local owner description scoring, 14B brief routing, and Turbo 35B path. |
+| **Autonomy & overlap** | `7ceb30c` – `3442e71` | 60s unanswered reply self-review, Auto Turbo philosophical critiques, measured 4B/14B streaming overlap (`451–606 ms`), and strong-trait drift bounds. |
 
-~~~powershell
-$env:OLLAMA_HOST = '127.0.0.1:11566'
-$env:OLLAMA_NO_CLOUD = '1'
-$env:OLLAMA_MAX_LOADED_MODELS = '2'
-$env:OLLAMA_NUM_PARALLEL = '1'
-$env:OLLAMA_KV_CACHE_TYPE = 'q8_0'
-$env:OLLAMA_FLASH_ATTENTION = '1'
-ollama serve
-~~~
+Recovery tags preserved in git history: `nyx-polybrain-pre-ui` (`0e2472b`) and `nyx-recovery-f366b85` (`f366b85`).
 
-On Linux use the same environment variables with `export NAME=value`. Check that no other client shares this instance. Two models can remain resident when they fit. NYX dispatches one inference call at a time in this configuration.
+---
 
-In the checkout terminal, run `uv run nyx init --profile live`. Edit the existing entries in the printed `config.toml` path. The trial configuration is shown below.
+## Documentation map
 
-~~~toml
-endpoint = "http://127.0.0.1:11566"
-models = ["qwen3.5:4b", "qwen3:14b", "qwen4:35b-a3b-q4_K_M"]
-serial = true
-context = 8192
-high = 88
-low = 82
-roots = []
-~~~
+| Area | Documents |
+| --- | --- |
+| **Usage & operations** | [Operator guide](docs/guide.md) · [Providers](docs/providers.md) · [Memory](docs/memory.md) · [API](docs/api.md) · [Recovery](docs/recovery.md) |
+| **Architecture & design** | [Foundation specification](docs/NYX_POLYBRAIN_FOUNDATION.md) · [Implementation plan](docs/NYX_IMPLEMENTATION_PLAN.md) · [Development progress](docs/progress.md) |
+| **Research & reports** | [Progress audit (Log 001)](logs/2026-12-30-polybrain-progress-audit.md) · [Replication study](docs/reports/replication.md) · [Personality matrix report](docs/reports/personality.md) · [Main audit](docs/reports/main-audit.md) · [R1 report](docs/reports/r1.md) · [Scorecard](docs/scorecard.md) · [Blind review](docs/review.md) · [Evaluation rubrics](eval/rubrics/README.md) |
+| **Project & governance** | [Progress logs](logs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](NOTICE.md) |
 
-Qwen3.5 4B handles dialogue with thinking disabled. Qwen3 14B is the standard worker. The context setting is a ceiling. To test Qwen4 35B even when the memory estimate excludes it, add `--probe-turbo` to the live benchmark or calibration command. This can use most available RAM. The worker must still pass local capability checks. The measured trial uses a short idle timeout and serial dispatch.
+---
 
-This host's live profile pauses background work at 88% system RAM use and resumes after ten seconds below 82%. The defaults for a fresh profile are 85% and 75%. If the scheduler remains under pressure, check RAM and the observed model residency in the HUD and benchmark report. The app can still accept foreground turns while background work waits.
+## Privacy, license and notices
 
-~~~powershell
-uv run nyx suggest --profile live
-uv run nyx benchmark --profile live --repeats 3
-uv run nyx doctor --profile live
-uv run nyx serve --profile live
-~~~
-
-`suggest` reads hardware and model metadata. **Benchmark before running any live experiment or evaluation.** The benchmark includes calibration and writes `calibration.json` and `benchmark.json` to the profile directory. `calibrate` alone refreshes the service profile. Repeat the benchmark after changing models, hardware, context ceiling, provider or runtime settings.
-
-Doctor exits nonzero for an unready profile. Inspect `reachable`, `provider_error`, `missing`, `missing_roots`, `model_errors` and `models`. A ready profile can use a fallback. The benchmark requires a completed sample per eligible model and preserves failed samples. Check the observed router assignments before interpreting results. Model replacement needs at least two distinct eligible model IDs. For recovery from an interrupted provider request, see [provider details](docs/providers.md).
-
-## Run the live trials
-
-Stop the HUD process first. Keep Ollama running. Choose separate fresh report directories for development and held-out trials. The full suite measures responsiveness, replacement, spontaneous and explicit investigations, dialogue, intention selection, relay fidelity, metacognition and a ten-minute idle interval.
-
-~~~powershell
-uv run nyx experiment --profile live --out outputs/live-development
-uv run nyx evaluate --profile live --suite foundation --out outputs/live-foundation
-uv run python -m nyx.review outputs/live-foundation
-~~~
-
-Use the [scorecard instructions](docs/scorecard.md) for individual suites. Review the full set of assigned outcomes against the [rubric](eval/rubrics/README.md). Follow the [blind owner review](docs/review.md) to record human judgments and compare against the single-model baseline. A completed command or a mechanical pass leaves human judgments pending.
-
-## State, grants and recovery
-
-Each profile has its own `config.toml`, `state.sqlite` and `outputs/` under `~/.nyx/demo` or `~/.nyx/live`. Set `NYX_HOME` before initializing to choose another private local parent directory. Keep databases, sidecars, backups, generated reports, model files and secrets outside version control. This prototype assumes a trusted single-user host.
-
-The default grants no project access. To add material, close the runtime and set `roots` to dedicated, non-overlapping, absolute local folders outside the state directory. For example, `roots = ['C:\NyxEvidence\ProjectA']` grants that folder. Use only approved UTF-8 text, Markdown or reStructuredText files up to 2 MiB each. Exclude credentials and unrelated private files. Startup and resume refresh the index. For a manual refresh on a closed, running-mode profile use `uv run nyx index --profile demo`.
-
-To back up and restore a profile while the service is closed, use the same profile on both commands. The following PowerShell example restores the snapshot it just created.
-
-~~~powershell
-$copy = uv run nyx backup --profile demo | ConvertFrom-Json
-uv run nyx restore --profile demo --snapshot $copy.snapshot
-uv run nyx doctor --profile demo
-~~~
-
-Restore replaces the active database after verifying a trusted, compatible snapshot and saving a pre-restore copy. Retain the printed `previous` file until the restored state is verified. Back up configuration, original evidence and output files separately. Restoring an older copy can reintroduce forgotten information. Backups and exports have no automatic expiry. Review them when forgetting information and remove copies that no longer belong in your archive.
-
-See the [local API](docs/api.md), [memory and tool boundaries](docs/memory.md), [recovery checks](docs/recovery.md) and [configuration defaults](config/example.toml) for operating details.
+- **Local-only boundary:** NYX binds to loopback (`127.0.0.1`), uses pairing/access codes, keeps demo/live data isolated under `NYX_HOME`, and grants file tools only to folders you explicitly approve. Never commit profiles, databases, exports, pairing codes, or backups. See [SECURITY.md](SECURITY.md).
+- **Third-party notices:** See [NOTICE.md](NOTICE.md) for the bundled MIT-licensed Three.js library and provenance notes for the sampled 3D brain contour coordinates in `UI by User/js/brain-contour.js` (no external `.dae` / `.zip` mesh is redistributed in this repository).
+- **License:** No project-wide open-source license has been selected.

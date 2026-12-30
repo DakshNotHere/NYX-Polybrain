@@ -18,3 +18,7 @@ models/
 dist/
 build/
 .coverage
+
+# Local exports and accidental terminal capture
+/output/
+/erve --profile demo*

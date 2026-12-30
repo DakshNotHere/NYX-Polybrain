@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="NYX 256-Trait Dynamic Personality Matrix Architecture">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="18%" r="72%">
+      <stop offset="0%" stop-color="#2a0810" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#0d0507" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#070305" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="axis" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4d2630"/>
+      <stop offset="50%" stop-color="#f04856"/>
+      <stop offset="100%" stop-color="#ff9b70"/>
+    </linearGradient>
+    <style>
+      .t { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+      .m { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; }
+      .card { fill: rgba(255,255,255,0.03); stroke: rgba(240,72,86,0.22); stroke-width: 1; }
+      .cell { fill: rgba(240,72,86,0.06); stroke: rgba(240,72,86,0.20); stroke-width: 1; }
+      .cell-h { fill: rgba(255,155,112,0.06); stroke: rgba(255,155,112,0.22); stroke-width: 1; }
+      .dom-t { fill: #f4ecef; font-size: 13px; font-weight: 600; }
+      .dom-s { fill: #b49aa0; font-size: 10px; }
+      .eyebrow { fill: #f04856; font-size: 10.5px; letter-spacing: 2px; font-weight: 600; }
+      .h1 { fill: #f8f0f2; font-size: 21px; font-weight: 650; }
+      .muted { fill: #a99298; font-size: 11.5px; }
+      .val { fill: #f6eaee; font-size: 13px; font-weight: 600; }
+      .k { fill: #a99298; font-size: 10px; letter-spacing: 0.9px; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="440" rx="18" fill="url(#glow)" stroke="rgba(240,72,86,0.22)" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="42" class="m eyebrow">FIXED SCHEMA · SRC/NYX/TRAITS.PY</text>
+  <text x="40" y="70" class="t h1">256-Trait Dynamic Personality Matrix</text>
+  <text x="40" y="92" class="t muted">16 domains × 16 bipolar axes · immutable original baseline · separate learned state · role-scoped cue injection</text>
+
+  <!-- Right-hand bipolar scale callout -->
+  <rect x="818" y="34" width="342" height="62" rx="12" class="card"/>
+  <text x="836" y="55" class="m k">BIPOLAR AXIS SCALE &amp; DRIFT GUARD</text>
+  <line x1="836" y1="73" x2="1140" y2="73" stroke="url(#axis)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="1062" cy="73" r="6" fill="#fff3ef" stroke="#f04856" stroke-width="2"/>
+  <text x="836" y="88" class="m dom-s">−100</text>
+  <text x="979" y="88" class="m dom-s">0</text>
+  <text x="1113" y="88" class="m dom-s">+100</text>
+
+  <!-- 16 Domain grid (4x4) -->
+  <g transform="translate(40,118)">
+    <!-- Row 1: Expression & Interaction -->
+    <rect x="0" y="0" width="176" height="62" rx="10" class="cell"/>
+    <text x="14" y="25" class="t dom-t">Voice</text>
+    <text x="14" y="44" class="m dom-s">16 axes · lower inertia</text>
+    <rect x="14" y="51" width="118" height="3" rx="1.5" fill="#f04856" opacity="0.65"/>
+
+    <rect x="190" y="0" width="176" height="62" rx="10" class="cell"/>
+    <text x="204" y="25" class="t dom-t">Dialogue</text>
+    <text x="204" y="44" class="m dom-s">16 axes · lower inertia</text>
+    <rect x="204" y="51" width="104" height="3" rx="1.5" fill="#f04856" opacity="0.58"/>
+
+    <rect x="380" y="0" width="176" height="62" rx="10" class="cell"/>
+    <text x="394" y="25" class="t dom-t">Affect</text>
+    <text x="394" y="44" class="m dom-s">16 axes · lower inertia</text>
+    <rect x="394" y="51" width="96" height="3" rx="1.5" fill="#f04856" opacity="0.55"/>
+
+    <rect x="570" y="0" width="176" height="62" rx="10" class="cell"/>
+    <text x="584" y="25" class="t dom-t">Explanation</text>
+    <text x="584" y="44" class="m dom-s">16 axes · paired links</text>
+    <rect x="584" y="51" width="112" height="3" rx="1.5" fill="#f04856" opacity="0.60"/>
+
+    <!-- Row 2: Anchored Core -->
+    <rect x="0" y="76" width="176" height="62" rx="10" class="cell-h"/>
+    <text x="14" y="101" class="t dom-t">Identity</text>
+    <text x="14" y="120" class="m dom-s">16 axes · higher inertia</text>
+    <rect x="14" y="127" width="136" height="3" rx="1.5" fill="#ff9b70" opacity="0.72"/>
+
+    <rect x="190" y="76" width="176" height="62" rx="10" class="cell-h"/>
+    <text x="204" y="101" class="t dom-t">Philosophy</text>
+    <text x="204" y="120" class="m dom-s">16 axes · higher inertia</text>
+    <rect x="204" y="127" width="128" height="3" rx="1.5" fill="#ff9b70" opacity="0.68"/>
+
+    <rect x="380" y="76" width="176" height="62" rx="10" class="cell-h"/>
+    <text x="394" y="101" class="t dom-t">Ethics</text>
+    <text x="394" y="120" class="m dom-s">16 axes · higher inertia</text>
+    <rect x="394" y="127" width="142" height="3" rx="1.5" fill="#ff9b70" opacity="0.76"/>
+
+    <rect x="570" y="76" width="176" height="62" rx="10" class="cell"/>
+    <text x="584" y="101" class="t dom-t">Interpretation</text>
+    <text x="584" y="120" class="m dom-s">16 axes · paired links</text>
+    <rect x="584" y="127" width="108" height="3" rx="1.5" fill="#f04856" opacity="0.60"/>
+
+    <!-- Row 3: Cognition -->
+    <rect x="0" y="152" width="176" height="62" rx="10" class="cell"/>
+    <text x="14" y="177" class="t dom-t">Reasoning</text>
+    <text x="14" y="196" class="m dom-s">16 axes · paired links</text>
+    <rect x="14" y="203" width="122" height="3" rx="1.5" fill="#f04856" opacity="0.66"/>
+
+    <rect x="190" y="152" width="176" height="62" rx="10" class="cell-h"/>
+    <text x="204" y="177" class="t dom-t">Evidence</text>
+    <text x="204" y="196" class="m dom-s">16 axes · higher inertia</text>
+    <rect x="204" y="203" width="138" height="3" rx="1.5" fill="#ff9b70" opacity="0.74"/>
+
+    <rect x="380" y="152" width="176" height="62" rx="10" class="cell"/>
+    <text x="394" y="177" class="t dom-t">Research</text>
+    <text x="394" y="196" class="m dom-s">16 axes · paired links</text>
+    <rect x="394" y="203" width="126" height="3" rx="1.5" fill="#f04856" opacity="0.64"/>
+
+    <rect x="570" y="152" width="176" height="62" rx="10" class="cell"/>
+    <text x="584" y="177" class="t dom-t">Creativity</text>
+    <text x="584" y="196" class="m dom-s">16 axes · paired links</text>
+    <rect x="584" y="203" width="102" height="3" rx="1.5" fill="#f04856" opacity="0.56"/>
+
+    <!-- Row 4: Agency & Continuity -->
+    <rect x="0" y="228" width="176" height="62" rx="10" class="cell"/>
+    <text x="14" y="253" class="t dom-t">Planning</text>
+    <text x="14" y="272" class="m dom-s">16 axes · paired links</text>
+    <rect x="14" y="279" width="114" height="3" rx="1.5" fill="#f04856" opacity="0.62"/>
+
+    <rect x="190" y="228" width="176" height="62" rx="10" class="cell"/>
+    <text x="204" y="253" class="t dom-t">Reflection</text>
+    <text x="204" y="272" class="m dom-s">16 axes · paired links</text>
+    <rect x="204" y="279" width="120" height="3" rx="1.5" fill="#f04856" opacity="0.64"/>
+
+    <rect x="380" y="228" width="176" height="62" rx="10" class="cell"/>
+    <text x="394" y="253" class="t dom-t">Interests</text>
+    <text x="394" y="272" class="m dom-s">16 axes · prompt cues</text>
+    <rect x="394" y="279" width="98" height="3" rx="1.5" fill="#f04856" opacity="0.54"/>
+
+    <rect x="570" y="228" width="176" height="62" rx="10" class="cell"/>
+    <text x="584" y="253" class="t dom-t">Practicality</text>
+    <text x="584" y="272" class="m dom-s">16 axes · paired links</text>
+    <rect x="584" y="279" width="110" height="3" rx="1.5" fill="#f04856" opacity="0.58"/>
+  </g>
+
+  <!-- Right-hand mechanics panel -->
+  <rect x="818" y="118" width="342" height="290" rx="14" class="card"/>
+  <text x="838" y="146" class="m eyebrow">LIFECYCLE &amp; BOUNDS</text>
+
+  <text x="838" y="176" class="m k">TEMPORARY MOOD</text>
+  <text x="838" y="195" class="t val">±32 cap · 53% retention</text>
+  <text x="838" y="211" class="t dom-s">Longer evidence trace retains 85% across updates</text>
+
+  <line x1="838" y1="226" x2="1140" y2="226" stroke="rgba(255,255,255,0.08)"/>
+
+  <text x="838" y="248" class="m k">STRONG-TRAIT DRIFT GUARD</text>
+  <text x="838" y="267" class="t val">±20 learning · ±40 context</text>
+  <text x="838" y="283" class="t dom-s">For |baseline| ≥ 65 · 95/95 held in 1,000-step test</text>
+
+  <line x1="838" y1="298" x2="1140" y2="298" stroke="rgba(255,255,255,0.08)"/>
+
+  <text x="838" y="320" class="m k">ROLE-SCOPED CUE INJECTION</text>
+  <text x="838" y="339" class="t val">8/10 chat · 4 cognitive cues</text>
+  <text x="838" y="355" class="t dom-s">Provenance stays out · analyzed tags score &amp; var</text>
+
+  <line x1="838" y1="370" x2="1140" y2="370" stroke="rgba(255,255,255,0.08)"/>
+
+  <text x="838" y="392" class="m dom-s">Locks · 12 snapshots · JSON export · Manual/Off</text>
+</svg>

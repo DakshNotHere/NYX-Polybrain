@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="NYX Polybrain Progress Audit and Replication Metrics">
+  <defs>
+    <radialGradient id="bg" cx="18%" cy="15%" r="85%">
+      <stop offset="0%" stop-color="#24070d"/>
+      <stop offset="70%" stop-color="#0c0507"/>
+      <stop offset="100%" stop-color="#070305"/>
+    </radialGradient>
+    <style>
+      .t { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+      .m { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; }
+      .card { fill: rgba(255,255,255,0.025); stroke: rgba(240,72,86,0.20); stroke-width: 1; }
+      .eyebrow { fill: #f04856; font-size: 10.5px; letter-spacing: 1.8px; font-weight: 600; }
+      .h2 { fill: #f8f0f2; font-size: 18px; font-weight: 650; }
+      .lbl { fill: #dcd0d4; font-size: 12px; font-weight: 500; }
+      .sub { fill: #9c868c; font-size: 10.5px; }
+      .num { fill: #fff2ee; font-size: 12.5px; font-weight: 650; }
+      .big { fill: #f04856; font-size: 32px; font-weight: 700; }
+      .track { fill: rgba(255,255,255,0.08); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="320" rx="18" fill="url(#bg)" stroke="rgba(240,72,86,0.22)" stroke-width="1"/>
+
+  <!-- Left card: 36-goal weighted progress audit -->
+  <rect x="28" y="26" width="600" height="268" rx="14" class="card"/>
+  <text x="52" y="56" class="m eyebrow">LOG 001 · 30 DEC 2026 · COMMIT 3442E71</text>
+  <text x="52" y="82" class="t h2">36-Goal Engineering Assessment</text>
+  <text x="600" y="79" class="m big" text-anchor="end">58.6%</text>
+  <text x="600" y="96" class="m sub" text-anchor="end">weighted overall</text>
+
+  <!-- Bars -->
+  <g transform="translate(52,118)">
+    <text x="0" y="13" class="t lbl">P0 · Autonomous cognition (50% weight)</text>
+    <text x="548" y="13" class="m num" text-anchor="end">52.0%</text>
+    <rect x="0" y="21" width="548" height="10" rx="5" class="track"/>
+    <rect x="0" y="21" width="285" height="10" rx="5" fill="#f04856"/>
+
+    <text x="0" y="55" class="t lbl">P1 · Intelligence, memory &amp; identity (30% weight)</text>
+    <text x="548" y="55" class="m num" text-anchor="end">65.0%</text>
+    <rect x="0" y="63" width="548" height="10" rx="5" class="track"/>
+    <rect x="0" y="63" width="356" height="10" rx="5" fill="#ff7362"/>
+
+    <text x="0" y="97" class="t lbl">P2 · Foundation, reliability &amp; validation (18% weight)</text>
+    <text x="548" y="97" class="m num" text-anchor="end">72.5%</text>
+    <rect x="0" y="105" width="548" height="10" rx="5" class="track"/>
+    <rect x="0" y="105" width="397" height="10" rx="5" fill="#ffa878"/>
+
+    <text x="0" y="139" class="t lbl">P3 · External agency &amp; future expansion (2% weight)</text>
+    <text x="548" y="139" class="m num" text-anchor="end">4.2%</text>
+    <rect x="0" y="147" width="548" height="10" rx="5" class="track"/>
+    <rect x="0" y="147" width="23" height="10" rx="5" fill="#8b6972"/>
+  </g>
+
+  <!-- Right card: Replication comparison -->
+  <rect x="652" y="26" width="520" height="268" rx="14" class="card"/>
+  <text x="676" y="56" class="m eyebrow">REPLICATION · 76A8617 · SYNTHETIC DOCS</text>
+  <text x="676" y="82" class="t h2">Additional Research Checks</text>
+  <text x="676" y="101" class="t sub">30 automatic trials per architecture · earlier 9B config</text>
+
+  <!-- Legend -->
+  <rect x="974" y="69" width="10" height="10" rx="2" fill="#f04856"/>
+  <text x="990" y="78" class="m sub">NYX</text>
+  <rect x="1038" y="69" width="10" height="10" rx="2" fill="#6b5c62"/>
+  <text x="1054" y="78" class="m sub">Fixed model</text>
+
+  <g transform="translate(676,122)">
+    <text x="0" y="13" class="t lbl">Complete records</text>
+    <rect x="148" y="3" width="240" height="9" rx="4.5" class="track"/>
+    <rect x="148" y="3" width="240" height="9" rx="4.5" fill="#f04856"/>
+    <text x="472" y="12" class="m num" text-anchor="end">10/10</text>
+    <rect x="148" y="17" width="240" height="9" rx="4.5" class="track"/>
+    <rect x="148" y="17" width="144" height="9" rx="4.5" fill="#6b5c62"/>
+    <text x="472" y="26" class="m sub" text-anchor="end">6/10</text>
+
+    <text x="0" y="55" class="t lbl">Missing records</text>
+    <rect x="148" y="45" width="240" height="9" rx="4.5" class="track"/>
+    <rect x="148" y="45" width="192" height="9" rx="4.5" fill="#f04856"/>
+    <text x="472" y="54" class="m num" text-anchor="end">8/10</text>
+    <rect x="148" y="59" width="240" height="9" rx="4.5" class="track"/>
+    <rect x="148" y="59" width="192" height="9" rx="4.5" fill="#6b5c62"/>
+    <text x="472" y="68" class="m sub" text-anchor="end">8/10</text>
+
+    <text x="0" y="97" class="t lbl">Conflicting records</text>
+    <rect x="148" y="87" width="240" height="9" rx="4.5" class="track"/>
+    <rect x="148" y="87" width="240" height="9" rx="4.5" fill="#f04856"/>
+    <text x="472" y="96" class="m num" text-anchor="end">10/10</text>
+    <rect x="148" y="101" width="240" height="9" rx="4.5" class="track"/>
+    <text x="472" y="110" class="m sub" text-anchor="end">0/10</text>
+
+    <line x1="0" y1="126" x2="472" y2="126" stroke="rgba(255,255,255,0.08)"/>
+    <text x="0" y="148" class="m num">Total: 28/30 vs 14/30</text>
+    <text x="472" y="148" class="m sub" text-anchor="end">Mean latency: 1.696× (5.748s vs 3.389s)</text>
+  </g>
+</svg>
