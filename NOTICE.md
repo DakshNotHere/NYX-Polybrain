@@ -1,10 +1,20 @@
 # Third-party notices
 
-The [brain contour data](UI%20by%20User/js/brain-contour.js) was sampled from a user-supplied 3D reference mesh. The source file does not identify the original creator or redistribution terms.
+Original NYX Polybrain source code is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE). The third-party components below remain under their respective licenses, which permit redistribution and use alongside AGPL-3.0 when their notices and attribution requirements are preserved.
+
+## Brain contour data
+
+The coordinate arrays in [UI by User/js/brain-contour.js](UI%20by%20User/js/brain-contour.js) are derived from:
+
+- **Source work:** [Human brain, Cerebrum & Brainstem](https://sketchfab.com/3d-models/human-brain-cerebrum-brainstem-0aa0e33c5c854d1bab7bac9e1c7acaec)
+- **Author:** [FrankJohansson (@pranktoy)](https://sketchfab.com/pranktoy)
+- **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+- **Changes made:** Only sparse outer surface anchor coordinates (`2,817` voxel-sampled points) and `28` anatomical contour loops (`745` points) were extracted and transformed for constellation rendering. No original mesh topology, faces, normals, UVs, textures, or `.dae`/`.zip` archive are included in this repository.
+- This attribution does not imply endorsement by the original author.
 
 ## Three.js
 
-[Bundled library](UI%20by%20User/vendor/three.min.js) under the MIT License
+[Bundled library](UI%20by%20User/vendor/three.min.js) under the MIT License (retained verbatim below; compatible with AGPL-3.0):
 
 Copyright 2010-2021 Three.js Authors
 

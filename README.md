@@ -214,5 +214,5 @@ Recovery tags preserved in git history: `nyx-polybrain-pre-ui` (`0e2472b`) and `
 ## Privacy, license and notices
 
 - **Local-only boundary:** NYX binds to loopback (`127.0.0.1`), uses pairing/access codes, keeps demo/live data isolated under `NYX_HOME`, and grants file tools only to folders you explicitly approve. Never commit profiles, databases, exports, pairing codes, or backups. See [SECURITY.md](SECURITY.md).
-- **Third-party notices:** See [NOTICE.md](NOTICE.md) for the bundled MIT-licensed Three.js library and provenance notes for the sampled 3D brain contour coordinates in `UI by User/js/brain-contour.js` (no external `.dae` / `.zip` mesh is redistributed in this repository).
+- **Third-party notices:** See [NOTICE.md](NOTICE.md) for the bundled MIT-licensed Three.js library and CC BY 4.0 attribution for the sampled brain contour coordinates in `UI by User/js/brain-contour.js` (no external `.dae` / `.zip` mesh is redistributed in this repository).
 - **License:** Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE). See [NOTICE.md](NOTICE.md) for separate third-party notices.
