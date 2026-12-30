@@ -1,4 +1,16 @@
 "use strict";
+function showParticipants(container, record) {
+  const runs=Object.entries(record.participants||{});
+  if (!runs.length) return;
+  const group=el("details", undefined, "contributors");
+  group.append(el("summary",runs.length===1?"1 role used":runs.length+" roles used"));
+  for(const [role,model] of runs)group.append(el("div",role+" · "+model));
+  container.append(group);
+}
+function promptBackendUpdate() {
+  setMenuOpen(false);
+  notify("This HUD is newer than the running backend. Choose Stop NYX & Exit in the tray, then reopen NYX.exe.");
+}
 function renderTurbo(status) {
   const btn=$("turbo");
   const worker=status.models?.planning || "unavailable";
@@ -9,6 +21,7 @@ function renderTurbo(status) {
   btn.title="Reasoning, review and planning · "+worker+". Chat and reflection stay on their usual models.";
 }
 $("turbo").onclick = async () => {
+  if (!("turbo" in state)) return promptBackendUpdate();
   const enabled=!state.turbo;
   try {
     await change("turbo",{enabled});
@@ -22,6 +35,7 @@ $("turbo").onclick = async () => {
 
 $("app-refresh").onclick=async()=>{
   setMenuOpen(false);
+  if (!$("matrix")) return promptBackendUpdate();
   if (busy || restarting) return notify("Wait for the current request to finish.");
   try {
     if ((await api("updates")).backend) {

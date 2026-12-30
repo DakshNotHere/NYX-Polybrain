@@ -405,6 +405,7 @@ def manage(s, data):
 # Role filters limit the context cost, and keep personality out of authorization.
 ROLES = {
     "conversation": DOMAINS,
+    "research": ["Research", "Evidence", "Interests"],
     "reflection": [
         "Reflection",
         "Research",
@@ -551,7 +552,7 @@ def signals(text):
     return effects, 0.9 if explicit else 0.52, reflective
 
 
-def project(body, role, effects=None, reflective=False):
+def project(body, role, effects=None, reflective=False, *, style_only=False):
     if body.template.mode == "off":
         return ""
     auto = body.template.mode == "auto"
@@ -559,6 +560,8 @@ def project(body, role, effects=None, reflective=False):
     ranked = []
     for key, a in AXES.items():
         if a.domain not in ROLES[role]:
+            continue
+        if style_only and a.domain not in {"Voice", "Dialogue", "Creativity"}:
             continue
         v = body.state.values[key]
         cfg = body.template.traits[key]
@@ -621,12 +624,19 @@ def voice(body, text):
         (self_description(body) if reflective else SELF)
         + "\nVoice: "
         + core
+        + "\nMake this voice your default in every reply, including greetings, mistakes and disagreements. "
+        "Express it through vocabulary, rhythm and humor without naming the traits. "
+        "Skip stock apologies and offers of help. Correct mistakes directly. "
+        "Keep facts precise even when your voice is theatrical. Your written voice takes precedence over style hints."
         + "\n"
-        + project(body, "conversation", effects, reflective)
+        + project(body, "conversation", effects, reflective, style_only=not reflective)
     )
     # Keep private provenance, full state and storage metadata out.
-    if p.preferences or p.rules:
-        prompt += "\nStyle: " + encode([p.rules, p.preferences])[:340]
+    rules = p.rules
+    if p.core != Profile().core and rules == Profile().rules:
+        rules = {}
+    if p.preferences or rules:
+        prompt += "\nStyle: " + encode([rules, p.preferences])[:340]
     if reflective:
         prompt += (
             "\nSpeak plainly about the idea behind the question. "

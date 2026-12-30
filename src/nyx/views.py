@@ -39,7 +39,7 @@ class Views:
         # Only calibrated candidates may run. In particular, do not load an
         # oversized worker just because the owner requested a faster tier.
         worker = next(
-            (m for m in p.models if re.search(r":9b(?:$|-)", m, re.IGNORECASE)), None
+            (m for m in p.models if re.search(r":14b(?:$|-)", m, re.IGNORECASE)), None
         )
         large = next(
             (m for m in p.models if re.search(r":35b(?:$|-)", m, re.IGNORECASE)), None
@@ -120,7 +120,10 @@ class Views:
                     ":35b" in key.lower()
                     for key in self.provider.report.get("models", {})
                 ),
-                "worker": self.active["kind"] if self.active else "idle",
+                "worker": self.active.get("role", self.active["kind"])
+                if self.active
+                else "idle",
+                "collaborative": s.cfg.collaborative,
                 "background": s.cfg.background,
                 "last_scan": self.scan_status(),
                 "project_roots": len(s.cfg.roots),
@@ -162,6 +165,23 @@ class Views:
                 offset,
             )
             rows.reverse()
+            answers = {
+                r["id"]: r
+                for r in rows
+                if r["role"] == "assistant" and r["status"] == "final"
+            }
+            if answers:
+                for run in s.rows(
+                    """select json_extract(t.payload,'$.answer') as answer,r.model,r.role
+                    from tasks t join runs r on t.id=r.task
+                    where t.kind in ('chat','ponder') and r.status='completed'
+                    and json_extract(t.payload,'$.answer') in (select value from json_each(?))
+                    order by r.rowid""",
+                    encode(list(answers)),
+                ):
+                    answers[run["answer"]].setdefault("participants", {})[
+                        run["role"]
+                    ] = run["model"]
         elif path in (
             "/profiles",
             "/actions",
@@ -369,6 +389,12 @@ class Views:
         bad = set(affected)
         for t in s.rows("select * from tasks where status='running'"):
             s.release(t, "memory changed")
+        for job in s.rows("select id,payload from tasks where kind='ponder'"):
+            if bad.intersection(json.loads(job["payload"]).get("refs", [])):
+                s.q(
+                    "update tasks set payload='{}',status='cancelled',token=null,expires=null where id=?",
+                    (job["id"],),
+                )
         for r in s.rows("select * from turns"):
             if r["source"] in bad or bad.intersection(json.loads(r["refs"])):
                 s.q(

@@ -758,11 +758,11 @@ class Provider:
         settings["blocked"].update(errors)
         return {"hardware": machine, "settings": settings, "demo": False}
 
-    async def benchmark(self, *, repeats: int = 3) -> dict:
+    async def benchmark(self, *, repeats: int = 3, probe_turbo: bool = False) -> dict:
         """Measure synthetic calls and switches. No prompt bodies in the report."""
         if not 1 <= repeats <= 100:
             raise ValueError("benchmark requires 1–100 samples")
-        report = await self.calibrate()
+        report = await self.calibrate(probe_turbo=probe_turbo)
         if self.demo:
             return {"calibration": report, "demo": True, "samples": [], "summary": {}}
         rows = []
@@ -819,7 +819,7 @@ class Provider:
             "summary": summary,
         }
 
-    async def calibrate(self) -> dict:
+    async def calibrate(self, *, probe_turbo: bool = False) -> dict:
         """Run only synthetic probes. A partial report lists failures explicitly."""
         if self.demo:
             self._report = self._simulated_report()
@@ -834,6 +834,23 @@ class Provider:
                 machine = recommendation["hardware"]
                 self._devices = device_signature(machine)
                 self._settings = recommendation["settings"]
+                if probe_turbo:
+                    # An owner may request an actual single-worker trial when
+                    # the conservative estimate excludes a local 35B model.
+                    settings = self._settings
+                    for name, reason in list(settings["blocked"].items()):
+                        if reason != "capacity" or not re.search(
+                            r":35b(?:-|$)", name, re.IGNORECASE
+                        ):
+                            continue
+                        del settings["blocked"][name]
+                        settings["contexts"][name] = min(6144, self.context)
+                        settings["num_gpu"][name] = None
+                        settings["keep_alive"][name] = "10s"
+                        settings["parallel"] = 1
+                        settings["reasons"].append(
+                            f"Owner requested a measured trial for {name}"
+                        )
             version, tags, fingerprint = await self._snapshot()
             report = Report(
                 schema=1,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import os
 import platform
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -149,12 +150,16 @@ def recommend(
             target_ctx -= 512
     pair = len(limits) > 1 and sum(limits.values()) <= vram
     if len(limits) > 1 and not pair:
-        reasons.append(
-            "Shared VRAM is tight. Evict background weights after each call."
-        )
+        reasons.append("Shared VRAM is tight. Limit worker residency between calls.")
         for name in models[1:]:
             if name in residency:
-                residency[name] = "0s"
+                # A serial 14B worker runs multiple consecutive review stages.
+                # Ollama can still evict it when loading a different model.
+                residency[name] = (
+                    "30s"
+                    if serial and re.search(r":14b(?:-|$)", name, re.IGNORECASE)
+                    else "0s"
+                )
 
     parallel = (
         2

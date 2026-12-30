@@ -375,11 +375,13 @@ async def run(args):
                     "Follow the recovery procedure in docs/providers.md before recalibrating."
                 )
             if cmd == "benchmark":
-                report = await p.benchmark(repeats=args.repeats)
+                report = await p.benchmark(
+                    repeats=args.repeats, probe_turbo=args.probe_turbo
+                )
                 save(cfg.home / "benchmark.json", report)
                 calibration = report["calibration"]
             else:
-                calibration = await p.calibrate()
+                calibration = await p.calibrate(probe_turbo=args.probe_turbo)
                 report = calibration
             save(cfg.home / "calibration.json", calibration)
             return report
@@ -464,7 +466,18 @@ def main():
     parser.add_argument(
         "--out", type=Path, help="Directory for synthetic trial reports"
     )
+    parser.add_argument(
+        "--probe-turbo",
+        action="store_true",
+        help="Try a measured 35B probe even if the estimated memory reserve is low",
+    )
     args = parser.parse_args()
+    if args.probe_turbo and (
+        args.command not in ("calibrate", "benchmark") or args.profile != "live"
+    ):
+        parser.error(
+            "--probe-turbo requires calibrate or benchmark with --profile live"
+        )
     if not 0 <= args.port <= 65535:
         parser.error("port must be between 0 and 65535")
     if not 1 <= args.repeats <= 100:

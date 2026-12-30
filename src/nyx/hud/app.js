@@ -124,7 +124,7 @@ function renderStatus(status) {
   const paused = ["paused", "stopped"].includes(state.mode);
   $("pause").textContent = paused ? "Resume" : "Pause";
   $("pause").title = paused ? "Resume processing" : "Pause background work";
-  $("chat-model").textContent = String(state.models?.conversation ?? "Model unavailable");
+  $("chat-model").textContent = [state.collaborative && state.models?.reasoning, state.models?.conversation].filter(Boolean).join(" → ") || "Model unavailable";
   $("welcome").textContent = demo ?
     "Demo replies are simulated. Inspect each step as the runtime works." :
     "Ask a question or pick up an earlier topic.";
@@ -163,6 +163,7 @@ function turn(record) {
   if (record.status && !["final","complete","completed"].includes(record.status)) {
     el.append(node("small", record.status));
   }
+  showParticipants(el,record);
   el.append(references(record));
   return el;
 }

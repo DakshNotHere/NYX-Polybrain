@@ -377,7 +377,7 @@ async def test_personality_analysis(rt, monkeypatch, sessions):
 
 
 async def test_turbo_routes(tmp_path):
-    chat, worker, large = "qwen3.5:4b", "qwen3.5:9b", "qwen4:35b-a3b-q4_K_M"
+    chat, worker, large = "qwen3.5:4b", "qwen3:14b", "qwen4:35b-a3b-q4_K_M"
     cfg = Settings(home=tmp_path, models=[chat, worker, large])
     rt = Runtime(cfg)
     try:
@@ -397,3 +397,109 @@ async def test_turbo_routes(tmp_path):
         assert reopened.turbo
     finally:
         await reopened.close()
+
+
+async def test_collaborative_dialogue_and_withdrawal(tmp_path, monkeypatch):
+    chat, worker, large = "qwen3.5:4b", "qwen3:14b", "qwen4:35b-a3b-q4_K_M"
+    rt = Runtime(
+        Settings(
+            home=tmp_path,
+            models=[chat, worker, large],
+            context=6144,
+            coordination="reviewed",
+            high=100,
+        )
+    )
+    original = rt.provider.generate
+    calls = []
+
+    async def capture(model, messages, **kwargs):
+        calls.append((model, kwargs["role"], json.dumps(messages)))
+        return await original(model, messages, **kwargs)
+
+    monkeypatch.setattr(rt.provider, "generate", capture)
+
+    async def turn(text):
+        result = await rt.request(
+            "POST", "/turns", {"request_id": uid(), "text": text, "session": "sample"}
+        )
+        async with asyncio.timeout(5):
+            while rt.active or rt.s.rows(
+                "select 1 from tasks where status in ('running','queued','retry-wait')"
+            ):
+                await asyncio.sleep(0.01)
+        return result
+
+    try:
+        await rt.start()
+        first = await turn("Hello")
+        assert [role for _, role, _ in calls] == [
+            "reasoning",
+            "conversation",
+            "research",
+            "reflection",
+            "evaluation",
+            "planning",
+        ]
+        assert calls[0][0] == worker and calls[1][0] == chat
+        answer = rt.inspect("/turns", {"session": "sample"})["items"][-1]
+        assert answer["participants"] == {role: model for model, role, _ in calls}
+        rt.refresh()
+        assert len(rt.s.rows("select id from tasks where kind='ponder'")) == 1
+        assert "Address the question directly." in calls[1][2]
+        assert "Skip stock apologies" in calls[1][2]
+        await rt.request("POST", "/turbo", {"request_id": uid(), "enabled": True})
+        second = await turn("Hi")
+        assert calls[6][0] == large and calls[7][0] == chat
+        assert "A constraint was supplied." in calls[6][2]
+        assert len(calls) == 11
+        await rt.request(
+            "POST",
+            "/sessions/purge",
+            {"request_id": uid(), "session": "sample", "last_turn": second["answer"]},
+        )
+        assert not rt.s.rows(
+            "select id from tasks where kind='ponder' and payload!='{}'"
+        )
+        assert not rt.s.rows("select 1 from turns where id=?", first["id"])
+    finally:
+        await rt.close()
+
+
+async def test_numeric_followup_asks_for_missing_detail(tmp_path, monkeypatch):
+    rt = Runtime(
+        Settings(
+            home=tmp_path,
+            models=["speaker:4b", "worker:14b"],
+            coordination="reviewed",
+            background=False,
+            context=6144,
+        )
+    )
+    original = rt.provider.generate
+
+    async def generate(model, messages, **kwargs):
+        if kwargs["role"] == "reasoning":
+            kwargs["simulated"] = json.dumps({"note": "Distribute 12 units."})
+        elif kwargs["role"] == "evaluation":
+            kwargs["simulated"] = json.dumps(
+                {"missing_information": "How many units are left?"}
+            )
+        else:
+            kwargs["simulated"] = "Assuming 8 units remain."
+        return await original(model, messages, **kwargs)
+
+    monkeypatch.setattr(rt.provider, "generate", generate)
+    try:
+        await rt.start()
+        for text in ["I have 12 units.", "How should I divide the rest?"]:
+            ticket = await rt.request(
+                "POST", "/turns", {"request_id": uid(), "text": text}
+            )
+            async with asyncio.timeout(5):
+                while rt.s.get("turns", ticket["answer"])["status"] != "final":
+                    await asyncio.sleep(0.01)
+        assert rt.s.get("turns", ticket["answer"])["text"] == "How many units are left?"
+        assert not rt.s.rows("select id from tasks where kind='ponder'")
+    finally:
+        await rt.close()

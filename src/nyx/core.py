@@ -110,10 +110,24 @@ class Settings(BaseModel):
         return self.profile == "demo"
 
     @property
+    def collaborative(self):
+        return (
+            not self.baseline
+            and self.coordination != "single"
+            and (self.coordination == "reviewed" or not self.demo)
+            and len(self.models) > 1
+        )
+
+    @property
     def reviewed(self):
-        # The live default stays simple until a paired advantage is demonstrated.
-        return not self.baseline and (
-            self.coordination == "reviewed" or self.coordination == "auto" and self.demo
+        return (
+            self.collaborative
+            or not self.baseline
+            and (
+                self.coordination == "reviewed"
+                or self.coordination == "auto"
+                and self.demo
+            )
         )
 
     @property

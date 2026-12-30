@@ -53,3 +53,5 @@
 #turbo[data-fallback="true"] { color:#ffcf80; border-color:#805223; }
 #matrix #mx-sessions label { display:flex; align-items:center; gap:8px; }
 #matrix #mx-sessions input { width:auto; margin:0; flex:none; }
+.contributors { margin-top:8px; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.contributors summary { cursor:pointer; opacity:.8; }

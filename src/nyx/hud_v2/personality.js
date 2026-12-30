@@ -1,6 +1,10 @@
 "use strict";
 (() => {
   const dialog = $("matrix");
+  if (!dialog) {
+    $("new-personality").onclick = $("matrix-open").onclick = promptBackendUpdate;
+    return;
+  }
   const m = key => $("mx-" + key);
   const label = key => key.replaceAll("_", " ");
   const options = (key, pairs, selected) => {

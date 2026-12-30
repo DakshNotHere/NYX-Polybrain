@@ -18,7 +18,11 @@ Choose **New chat** for a fresh transcript. **History** lists chats with saved m
 
 Choose **App refresh** in the menu or Classic toolbar to reload installed HUD changes and keep the current chat draft. If NYX detects backend code changes, it offers **Restart NYX**. Restart reloads the runtime and settings while the tray launcher and Ollama stay open. Other tabs need to reconnect. Updates to the launcher, CLI supervisor or dependencies still require exiting through the tray and relaunching NYX.exe.
 
-**Turbo** requests a calibrated 35B model for reasoning, evaluation and planning. It leaves chat on its usual model and reflection on 9B in the standard three-model setup. If 35B is unavailable or exceeds the current limits, NYX shows a fallback and tries 9B. Hover over Turbo to see the planned worker.
+**Turbo** requests a calibrated 35B model for reasoning, evaluation and planning. It leaves chat on its usual model and reflection on 14B in the standard three-model setup. If 35B is unavailable or exceeds the current limits, NYX shows a fallback and tries 14B. Hover over Turbo to see the planned worker.
+
+In a live profile with multiple models, ordinary replies start with a short 14B reasoning brief. The 4B speaker uses the active personality's written voice and relevant traits. Expand **roles used** under a reply to see completed calls. The serial Ollama service runs them in sequence. Explicit investigation requests still use the separate project workflow.
+
+After an exchange, NYX reviews up to six recent messages. Research extracts evidence, reflection proposes a conclusion, evaluation can reject it and planning suggests how to use an accepted conclusion. Future briefs can use it as tentative context in the same chat and personality. A new turn interrupts idle work. NYX resumes unfinished reviews after restart and stops when the available evidence has been considered. Background review respects Pause, resource pressure and the daily allowance. Set `coordination = "single"` to skip the extra dialogue passes.
 
 ## Personalities
 
@@ -76,7 +80,7 @@ In the checkout terminal, run `uv run nyx init --profile live`. Edit the existin
 
 ~~~toml
 endpoint = "http://127.0.0.1:11566"
-models = ["qwen3.5:4b", "qwen3.5:9b", "qwen4:35b-a3b-q4_K_M"]
+models = ["qwen3.5:4b", "qwen3:14b", "qwen4:35b-a3b-q4_K_M"]
 serial = true
 context = 8192
 high = 88
@@ -84,7 +88,7 @@ low = 82
 roots = []
 ~~~
 
-Qwen3.5 4B is the dialogue preference with thinking disabled. Qwen4 is the preferred cognitive worker if eligible. Qwen3.5 9B provides a smaller fallback. The context setting is a ceiling. Calibration measures capacity and selects per-model contexts, placement policy and residency. Inspect the actual selected roles and exclusions. A configured model can be excluded for capacity or failed probes.
+Qwen3.5 4B handles dialogue with thinking disabled. Qwen3 14B is the standard worker. The context setting is a ceiling. To test Qwen4 35B even when the memory estimate excludes it, add `--probe-turbo` to the live benchmark or calibration command. This can use most available RAM. The worker must still pass local capability checks. The measured trial uses a short idle timeout and serial dispatch.
 
 This host's live profile pauses background work at 88% system RAM use and resumes after ten seconds below 82%. The defaults for a fresh profile are 85% and 75%. If the scheduler remains under pressure, check RAM and the observed model residency in the HUD and benchmark report. The app can still accept foreground turns while background work waits.
 

@@ -205,7 +205,12 @@ async def test_runtime_restores_quarantine_before_next_dispatch(tmp_path):
     p = api.adapter(serial=True)
     p.load(report)
     api.prompts.clear()
-    rt = Runtime(Settings(home=tmp_path, profile="live", models=[A, B], serial=True), p)
+    rt = Runtime(
+        Settings(
+            home=tmp_path, profile="live", models=[A, B], serial=True, background=False
+        ),
+        p,
+    )
     try:
         assert rt.inspect("/status", {})["quarantine"] == B
         await rt.start()
@@ -217,7 +222,10 @@ async def test_runtime_restores_quarantine_before_next_dispatch(tmp_path):
                 if rt.trace_error:
                     raise rt.trace_error
                 await asyncio.sleep(0.01)
-        assert [entry["model"] for entry in api.prompts] == [B, A]
+        # The recovery barrier must precede both the reasoning brief and the reply.
+        assert [entry["model"] for entry in api.prompts] == [B, B, A]
+        assert "format" not in api.prompts[0]
+        assert "note" in api.prompts[1]["format"]["properties"]
         assert not receipts(tmp_path) and not rt.inspect("/status", {})["quarantine"]
     finally:
         await rt.close()

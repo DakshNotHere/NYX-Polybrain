@@ -500,3 +500,28 @@ async def test_local_live_chat_and_structured_generation(monkeypatch):
         },
     )
     assert json.loads(result.text) == {"count": 7}
+
+
+async def test_turbo_trial_measures_only_capacity_exclusion(monkeypatch):
+    monkeypatch.setattr("nyx.providers.hardware", host)
+    large = "worker:35b-a3b"
+    api = Fixture()
+    api.tags[large] = "c" * 64
+    p = Provider(HOST, [A, large], transport=httpx.MockTransport(api))
+    suggest = p.suggest
+
+    async def constrained():
+        rec = await suggest()
+        rec["settings"]["blocked"][large] = "capacity"
+        return rec
+
+    monkeypatch.setattr(p, "suggest", constrained)
+    assert large not in (await p.calibrate())["models"]
+    report = await p.calibrate(probe_turbo=True)
+    assert report["models"][large]["structured"]
+    assert report["settings"]["keep_alive"][large] == "10s"
+    assert report["settings"]["parallel"] == 1
+    assert await p.verify()
+    assert any(msg["model"] == large for msg in api.prompts)
+    api.cloud = True
+    assert large not in (await p.calibrate(probe_turbo=True))["models"]
