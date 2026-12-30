@@ -371,6 +371,7 @@ function handleEvent(frame) {
   if (!data) return;
   const event = JSON.parse(data.slice(6));
   cursor = event.id;
+  logCognition(event);
   if (event.type === "mutation" && event.data?.resource === "sessions") {
     partial = null;
     renderPartial(false);

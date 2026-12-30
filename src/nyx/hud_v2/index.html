@@ -109,6 +109,7 @@
     <div id="menu-pop" class="glass-card popover" hidden role="menu" aria-label="NYX menu">
       <div class="menu-section">
         <p class="eyebrow">Interface</p>
+        <button type="button" id="auto-turbo" aria-pressed="true" class="menu-item">Auto Turbo on</button>
         <button id="app-refresh" class="menu-item" type="button" role="menuitem">App refresh</button>
         <button id="new-personality" class="menu-item" type="button" role="menuitem">New personality</button>
         <button id="restart" class="menu-item" type="button" role="menuitem">Restart NYX</button>
@@ -173,6 +174,7 @@
         <textarea id="message" rows="2" maxlength="16000" aria-label="Message NYX" placeholder="Message NYX…" required></textarea>
         <div class="composer-row">
           <button id="matrix-open" type="button" class="chip chip-btn">Personalities</button>
+          <small id="idle-status" aria-live="polite"></small>
           <button id="turbo" type="button" class="chip chip-btn" aria-pressed="false">Turbo</button>
           <button class="btn primary send-btn" id="send" type="submit" disabled>
             <span>Send</span>

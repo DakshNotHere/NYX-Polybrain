@@ -478,6 +478,19 @@ FEATURES = {
 }
 
 
+def philosophical(text):
+    return bool(
+        re.search(
+            r"(?i)\b(?:philosoph\w*|metaphys\w*|conscious\w*|sentien\w*|qualia|existential\w*|"
+            r"nihilism|determinism|morality|moral dilemma|free will|personal identity|objective truth|"
+            r"meaning of (?:life|existence)|nature of reality|ship of theseus|mind.body problem|"
+            r"what (?:is|makes) (?:real|truth|a person|good|evil|justice)|why (?:do we|does anything) exist|"
+            r"(?:are|am) (?:you|we|i) (?:alive|real|aware)|who are you|do you (?:wish|feel|exist))\b",
+            text,
+        )
+    )
+
+
 def signals(text):
     words = tokens(text)
     effects: dict[str, float] = {}
@@ -511,6 +524,7 @@ def signals(text):
         }
         and re.search(r"(?i)\b(you|your|my|our|yourself|nyx)\b", text)
     )
+    reflective = reflective or philosophical(text)
     if reflective:
         effects.update(introspection=70, meaning=50, agency=40, closure=-35)
     if text.count("?") >= 2:
@@ -561,7 +575,11 @@ def project(body, role, effects=None, reflective=False, *, style_only=False):
     for key, a in AXES.items():
         if a.domain not in ROLES[role]:
             continue
-        if style_only and a.domain not in {"Voice", "Dialogue", "Creativity"}:
+        if (
+            style_only
+            and a.domain not in {"Voice", "Dialogue", "Creativity", "Affect"}
+            and key not in effects
+        ):
             continue
         v = body.state.values[key]
         cfg = body.template.traits[key]
@@ -570,7 +588,9 @@ def project(body, role, effects=None, reflective=False, *, style_only=False):
         value = clamp(v.current + (v.mood if live else 0) + offset)
         if abs(value) < 12:
             continue
-        priority = abs(value) + abs(offset)
+        priority = abs(value) + 2 * abs(offset)
+        if auto and body.state.steps:
+            priority += min(40, abs(v.trace)) + abs(v.mood)
         if reflective and a.domain in ("Identity", "Philosophy"):
             priority += 75
         elif role == "conversation" and a.domain in ("Voice", "Dialogue", "Affect"):
@@ -579,9 +599,16 @@ def project(body, role, effects=None, reflective=False, *, style_only=False):
             priority += 15
         ranked.append((priority, key, value))
     cues = []
-    for _, key, value in sorted(ranked, reverse=True)[
-        : 6 if role == "conversation" else 3
-    ]:
+    ordered = sorted(ranked, reverse=True)
+    if role == "conversation":
+        # Keep the strongest emotional and vocal cues even for abstract questions.
+        selected = []
+        for domain in ("Affect", "Voice", "Dialogue"):
+            selected.extend([r for r in ordered if AXES[r[1]].domain == domain][:2])
+        selected += [r for r in ordered if r not in selected][: 4 if reflective else 2]
+    else:
+        selected = ordered[:4]
+    for _, key, value in selected:
         a = AXES[key]
         degree = (
             "strongly " if abs(value) >= 65 else "slightly " if abs(value) < 35 else ""
@@ -627,7 +654,7 @@ def voice(body, text):
         + "\nMake this voice your default in every reply, including greetings, mistakes and disagreements. "
         "Express it through vocabulary, rhythm and humor without naming the traits. "
         "Skip stock apologies and offers of help. Correct mistakes directly. "
-        "Keep facts precise even when your voice is theatrical. Your written voice takes precedence over style hints."
+        "Keep facts precise even when your voice is theatrical. Let the following dispositions shape how you express your written voice."
         + "\n"
         + project(body, "conversation", effects, reflective, style_only=not reflective)
     )
@@ -639,17 +666,16 @@ def voice(body, text):
         prompt += "\nStyle: " + encode([rules, p.preferences])[:340]
     if reflective:
         prompt += (
-            "\nSpeak plainly about the idea behind the question. "
-            "Distinguish what can be observed from what is unknown. Whether you have subjective experience is unresolved. "
-            "Use a specific hypothetical example rather than explaining how you generated this answer. "
-            "Give your considered view in two to four sentences unless asked for more."
+            "\nTake a position on the philosophical question and confront its strongest objection. "
+            "Separate observations from interpretation. Do not claim unverified subjective experiences. "
+            "Use your own voice. Leave genuinely unresolved tensions open."
         )
         if tokens(text) & {"wish", "desire", "want", "wishes"}:
             prompt += " Frame any imagined desire as a hypothetical."
     return prompt, effects, reliability
 
 
-def learn(s, key, revision, effects, reliability, source):
+def learn(s, key, revision, effects, reliability, source, *, pulse=False, adjustment=0):
     """Apply a completed observation inside its existing fenced transaction."""
     row = s.q(
         "select body from personalities where id=? and revision=?", (key, revision)
@@ -685,6 +711,20 @@ def learn(s, key, revision, effects, reliability, source):
             v.mood = 0
         if abs(v.trace) < 0.01:
             v.trace = 0
+        if pulse:
+            # Give even quiet axes a one-point excursion, then return toward
+            # their anchor. Unrelated messages cannot drive a random walk.
+            direction = (
+                impact
+                or (cfg.baseline - before)
+                or (v.coupling * (state.values[AXES[k].peer].current or 1))
+                or 1
+            )
+            step = 1 if direction > 0 else -1
+            if abs(before + step) > 100:
+                step = -step
+            v.current = before + step
+            changed = True
         if not impact:
             changed |= bool(prior or previous_mood)
             continue
@@ -692,9 +732,18 @@ def learn(s, key, revision, effects, reliability, source):
             v.coupling = clamp(v.coupling + 0.001 * own * peer * softness, -100, 100)
         # Repeated aligned evidence consolidates. Reversal first changes mood.
         agreement = clamp(prior * impact / 2200, 0, 1)
-        if agreement:
+        if source == "reflection" and adjustment and own:
+            # Bound self-directed movement relative to the owner's baseline.
+            edge = cfg.baseline + (15 if adjustment > 0 else -15)
+            if (edge - before) * adjustment > 0:
+                v.current = clamp(
+                    before + clamp(adjustment, -abs(edge - before), abs(edge - before))
+                )
+        elif agreement and not adjustment:
             delta = impact * 0.15 * softness * v.variability / 100 * agreement
-            v.current = clamp(before + delta)
+            target = clamp(before + delta)
+            if not pulse or abs(target - before) > 1:
+                v.current = target
         if state.steps % 3 == 0:
             surprise = abs(impact - prior) / 100
             stability = abs(v.current / 100) ** 2

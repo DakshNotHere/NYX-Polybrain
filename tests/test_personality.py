@@ -503,3 +503,123 @@ async def test_numeric_followup_asks_for_missing_detail(tmp_path, monkeypatch):
         assert not rt.s.rows("select id from tasks where kind='ponder'")
     finally:
         await rt.close()
+
+
+async def test_autonomous_philosophy_and_idle_review(tmp_path):
+    from nyx import dialogue
+
+    cfg = Settings(
+        home=tmp_path,
+        models=["voice:4b", "worker:14b", "large:35b"],
+        coordination="reviewed",
+        context=6144,
+        high=100,
+    )
+    rt = Runtime(cfg)
+    try:
+        s = rt.s
+        owner = p.active(s)
+        rev, body = p.load(s, owner)
+        body.template.traits["warmth"].lock = True
+        with s.tx():
+            p.save(s, owner, rev, body)
+        ticket = await rt.request(
+            "POST", "/turns", {"request_id": uid(), "text": "Is free will real?"}
+        )
+        task = s.claim()
+        rt.active = task
+        await rt.dispatch(task)
+        rt.active = None
+        assert [
+            json.loads(x["data"])["enabled"]
+            for x in s.rows(
+                "select data from events where type='turbo_decision' order by id"
+            )
+        ] == [True, False]
+        assert not rt.boosted and not rt.turbo
+        assert [
+            x["model"] for x in s.rows("select model from runs order by rowid")
+        ] == ["worker:14b", "large:35b", "voice:4b"]
+        changed = p.load(s, owner)[1]
+        for k, v in body.state.values.items():
+            if k == "warmth":
+                assert changed.state.values[k] == v
+            else:
+                assert abs(changed.state.values[k].current - v.current) >= 1
+        params = {
+            "session": "main",
+            "answer": ticket["answer"],
+            "turn": ticket["id"],
+            "personality": owner,
+            "round": 0,
+        }
+        with s.tx():
+            key = s.enqueue("revisit", params, priority=99)
+        await dialogue.revisit(rt, s.claim())
+        assert s.get("tasks", key)["due"] > s.now() + 60
+        assert len(s.rows("select * from turns")) == 2
+        rev2, second = p.load(s, owner)
+        assert (
+            second.state.values["challenge"].current
+            == changed.state.values["challenge"].current + 2
+        )
+        assert second.state.history[-1].source == "reflection"
+        s.q("update tasks set due=0 where id=?", (key,))
+        await dialogue.revisit(rt, s.claim())
+        assert p.load(s, owner)[0] == rev2
+        await rt.request(
+            "POST",
+            "/turbo",
+            {"request_id": uid(), "enabled": False, "automatic": False},
+        )
+        await rt.request(
+            "POST", "/turns", {"request_id": uid(), "text": "What is consciousness?"}
+        )
+        assert s.get("tasks", key)["status"] == "completed"
+        await rt.dispatch(s.claim())
+        assert len(s.rows("select 1 from events where type='turbo_decision'")) == 2
+    finally:
+        await rt.close()
+    rt = Runtime(cfg)
+    try:
+        assert not rt.auto_turbo
+    finally:
+        await rt.close()
+
+
+async def test_unanswered_live_turn_schedules_once_across_restart(tmp_path):
+    from nyx import dialogue
+
+    cfg = Settings(home=tmp_path, profile="live", models=["speaker:4b", "worker:14b"])
+    rt = Runtime(cfg)
+    try:
+        s = rt.s
+        ticket = await rt.request(
+            "POST", "/turns", {"request_id": uid(), "text": "What is identity?"}
+        )
+        task = s.claim()
+        with s.tx():
+            s.q(
+                "update turns set status='final',text='A question of continuity.' where id=?",
+                (ticket["answer"],),
+            )
+            s.finish(task, "reply", [])
+        dialogue.review_latest(s)
+        due = rt.inspect("/status", {})["idle_review"]
+        assert 58 < due - s.now() <= 60
+        assert rt.s.claim()["kind"] == "ponder"
+    finally:
+        await rt.close()
+    rt = Runtime(cfg)
+    try:
+        dialogue.review_latest(rt.s)
+        assert rt.inspect("/status", {})["idle_review"] == due
+        assert len(rt.s.rows("select 1 from tasks where kind='revisit'")) == 1
+        await rt.request(
+            "POST",
+            "/sessions/purge",
+            {"session": "main", "last_turn": ticket["answer"], "request_id": uid()},
+        )
+        assert rt.inspect("/status", {})["idle_review"] is None
+    finally:
+        await rt.close()

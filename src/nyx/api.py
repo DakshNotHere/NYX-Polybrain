@@ -103,6 +103,7 @@ class Analyze(Mutation):
 
 class Turbo(Mutation):
     enabled: bool
+    automatic: bool | None = None
 
 
 class Intention(Mutation):

@@ -13,13 +13,31 @@ function promptBackendUpdate() {
 }
 function renderTurbo(status) {
   const btn=$("turbo");
+  const automatic=$("auto-turbo");
+  automatic.setAttribute("aria-pressed",String(!!status.auto_turbo));
+  automatic.textContent=status.auto_turbo?"Auto Turbo on":"Auto Turbo off";
+  automatic.title="Allow NYX to request a temporary 35B critique for philosophical questions.";
+  $("idle-status").textContent=status.worker==="reflection"?"Reflecting":status.idle_review && status.mode==="running"?
+    (status.pressure?"Review waiting for memory":"Next self-review · "+new Date(status.idle_review*1000).toLocaleTimeString()):"";
   const worker=status.models?.planning || "unavailable";
   const fallback=!!status.turbo && !worker.toLowerCase().includes(":35b");
   btn.dataset.fallback=String(fallback);
   btn.setAttribute("aria-pressed",String(!!status.turbo));
-  btn.textContent=status.turbo?(fallback?"Turbo · fallback":"Turbo · 35B"):"Turbo";
+  btn.textContent=status.turbo?(fallback?"Turbo · fallback":status.boosted?"NYX · Turbo 35B":"Turbo · 35B"):"Turbo";
   btn.title="Reasoning, review and planning · "+worker+". Chat and reflection stay on their usual models.";
 }
+function logCognition(event) {
+  if (event.type==="turbo_decision" || event.type==="turbo") {
+    console.info("[NYX] Turbo "+(event.data.enabled?"ON":"OFF")+" · "+(event.type==="turbo_decision"?"philosophy review":"owner"));
+  }
+  if(event.type==="self_review")console.info("[NYX] Self-review",event.data.round,event.data.novel?"new observation":"no change");
+}
+$("auto-turbo").onclick=async()=>{
+  try {
+    await change("turbo",{enabled:!!state.turbo&&!state.boosted,automatic:!state.auto_turbo});
+    renderStatus(await api("status"));
+  } catch(err){notify(err.message);}
+};
 $("turbo").onclick = async () => {
   if (!("turbo" in state)) return promptBackendUpdate();
   const enabled=!state.turbo;

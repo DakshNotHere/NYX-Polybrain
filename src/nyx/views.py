@@ -30,6 +30,45 @@ class Views:
             "select data from events where type='turbo' order by id desc limit 1"
         ).fetchone()
         self.turbo = bool(previous and json.loads(previous[0])["enabled"])
+        policy = store.q(
+            "select data from events where type='auto_turbo' order by id desc limit 1"
+        ).fetchone()
+        self.auto_turbo = not policy or json.loads(policy[0])["enabled"]
+        self.boosted = False
+
+    def boost(self, enabled, task):
+        if self.boosted == enabled:
+            return
+        self.boosted = enabled
+        self.s.event(
+            "turbo_decision",
+            "nyx",
+            enabled=enabled,
+            task=task["id"],
+            reason="philosophy",
+        )
+
+    def observations(self):
+        return {
+            "runtime": "NYX local",
+            "mode": self.s.control()["mode"],
+            "memory_pressure": self.pressure,
+            "turbo": self.turbo or self.boosted,
+            "completed_calls": self.s.q(
+                "select count(*) from runs where status='completed'"
+            ).fetchone()[0],
+            "stored_turns": self.s.q(
+                "select count(*) from turns where status='final'"
+            ).fetchone()[0],
+            "recent_workers": [
+                list(row)
+                for row in self.s.q(
+                    "select role,model from runs where status='completed' order by rowid desc limit 4"
+                )
+            ],
+            "controls": ["review own reply", "change adaptive traits"]
+            + (["request temporary Turbo"] if self.auto_turbo else []),
+        }
 
     def route(self, role, size=0, maximum=256, **options):
         p = self.provider
@@ -46,7 +85,7 @@ class Views:
         )
         if not large:
             return p.route(role, size, maximum, **options)
-        requested = self.turbo and deep
+        requested = (self.turbo or self.boosted) and deep
         for model in [large, worker] if requested else [worker]:
             if not model:
                 continue
@@ -115,7 +154,12 @@ class Views:
                 **s.control(),
                 "profile": s.cfg.profile,
                 "models": models,
-                "turbo": self.turbo,
+                "turbo": self.turbo or self.boosted,
+                "auto_turbo": self.auto_turbo,
+                "boosted": self.boosted,
+                "idle_review": self.s.q(
+                    "select min(due) from tasks where kind='revisit' and status in ('queued','retry-wait')"
+                ).fetchone()[0],
                 "turbo_available": any(
                     ":35b" in key.lower()
                     for key in self.provider.report.get("models", {})
@@ -232,6 +276,8 @@ class Views:
         if path == "/analyze":
             return analysis.enqueue(self, data)
         if path == "/turbo":
+            if "automatic" in data:
+                s.event("auto_turbo", "owner", enabled=data["automatic"])
             s.event("turbo", "owner", enabled=data["enabled"])
             return {"enabled": data["enabled"]}
         if path == "/sessions/purge":
@@ -242,6 +288,16 @@ class Views:
             text = data["text"].strip()
             if not text:
                 raise ValueError("empty turn")
+            # No further idle inference on a reply that has received a response.
+            for old in s.rows(
+                "select * from tasks where kind='revisit' and status in ('running','retry-wait','queued')"
+            ):
+                if old["status"] == "running":
+                    s.release(old, "new conversation input")
+                s.q(
+                    "update tasks set status='completed',error=null where id=?",
+                    (old["id"],),
+                )
             ref = self.mem.add(text, "statement", "turn/" + key)
             s.q("insert or ignore into sessions values(?,?,null)", (session, s.now()))
             for id, role, msg, status, source in (
@@ -389,7 +445,9 @@ class Views:
         bad = set(affected)
         for t in s.rows("select * from tasks where status='running'"):
             s.release(t, "memory changed")
-        for job in s.rows("select id,payload from tasks where kind='ponder'"):
+        for job in s.rows(
+            "select id,payload from tasks where kind in ('ponder','revisit')"
+        ):
             if bad.intersection(json.loads(job["payload"]).get("refs", [])):
                 s.q(
                     "update tasks set payload='{}',status='cancelled',token=null,expires=null where id=?",
@@ -432,4 +490,7 @@ class Views:
             s.event("mutation", "owner", resource=path.split("/")[1])
         if path == "/turbo":
             self.turbo = result["enabled"]
+            self.auto_turbo = data.get("automatic", self.auto_turbo)
+            if self.boosted and self.active:
+                self.boost(False, self.active)
         return result, True

@@ -41,6 +41,7 @@
       <span id="connection" role="status">Connecting</span>
       <div class="group">
         <button id="new-personality">+ Personality</button>
+        <button type="button" id="auto-turbo" aria-pressed="true" class="menu-item">Auto Turbo on</button>
         <button id="app-refresh">App refresh</button>
         <button id="restart">Restart NYX</button>
         <a href="/hud">3D HUD</a>
@@ -79,6 +80,7 @@
           <div class="row">
             <small id="chat-model">Checking model</small>
             <button id="matrix-open" type="button" class="chip chip-btn">Personalities</button>
+          <small id="idle-status" aria-live="polite"></small>
           <button id="turbo" type="button" class="chip chip-btn" aria-pressed="false">Turbo</button>
             <button class="primary" id="send" disabled>Send <span aria-hidden="true">↑</span></button>
           </div>

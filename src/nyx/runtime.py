@@ -199,6 +199,8 @@ class Runtime(Views):
             except Exception as exc:  # noqa: BLE001 - worker isolation boundary
                 self.fail(task, exc)
             finally:
+                if self.boosted:
+                    self.boost(False, task)
                 pulse.cancel()
                 with suppress(asyncio.CancelledError):
                     await pulse
@@ -297,6 +299,8 @@ class Runtime(Views):
             await analysis.step(self, t)
         elif t["kind"] == "ponder":
             await dialogue.step(self, t)
+        elif t["kind"] == "revisit":
+            await dialogue.revisit(self, t)
         else:
             left = (
                 self.cfg.active_seconds
@@ -478,6 +482,8 @@ class Runtime(Views):
                     (answer, encode(refs), key),
                 )
                 s.event("accepted", intention=intent)
+                personality.learn(s, owner, revision, {}, 0, "dialogue", pulse=True)
+                dialogue.schedule_review(s, params, owner)
             return
         else:
             # An unsolicited comment is not a document query. Keep unrelated project
@@ -498,6 +504,17 @@ class Runtime(Views):
             if greeting:
                 hits, history = [], []
             system, effects, reliability = personality.voice(identity, text)
+            if self.cfg.collaborative and (
+                personality.signals(text)[2]
+                or re.search(
+                    r"(?i)\b(your system|your models?|your runtime|your memory|how do you work)\b",
+                    text,
+                )
+            ):
+                system += (
+                    "\nLocal runtime observations (telemetry, not subjective experience): "
+                    + encode(self.observations())
+                )
             clarification = None
             if self.cfg.collaborative:
                 note, links = await dialogue.brief(
@@ -620,8 +637,13 @@ class Runtime(Views):
                 (answer, encode(list(dict.fromkeys(refs))), key),
             )
             s.finish(t, "reply", refs)
+            if pending:
+                personality.learn(s, owner, revision, {}, 0, "dialogue", pulse=True)
+                dialogue.schedule_review(s, params, owner)
             if not pending:
-                personality.learn(s, owner, revision, effects, reliability, "dialogue")
+                personality.learn(
+                    s, owner, revision, effects, reliability, "dialogue", pulse=True
+                )
                 if self.cfg.collaborative and self.cfg.background:
                     dialogue.enqueue(s, params, owner)
             if not pending and eligible(text):

@@ -1074,6 +1074,7 @@ function handleEvent(frame) {
   if (!dataLine) return;
   const event = JSON.parse(dataLine.slice(6));
   cursor = event.id;
+  logCognition(event);
   mapRuntimeEventToBrain(event);
   if (event.type === "mutation" && event.data?.resource === "sessions") {
     partial = null;
