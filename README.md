@@ -7,6 +7,7 @@
 [![Offline checks](https://github.com/DakshNotHere/NYX-Polybrain/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DakshNotHere/NYX-Polybrain/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-242128?style=flat-square)
 ![Research prototype](https://img.shields.io/badge/status-research_prototype-a71e31?style=flat-square)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-242128?style=flat-square)](LICENSE)
 
 [Quick start](#quick-start) &nbsp;·&nbsp; [Architecture](#how-polybrain-works) &nbsp;·&nbsp; [Personality matrix](#256-trait-dynamic-personality-matrix) &nbsp;·&nbsp; [Progress & evidence](#progress-benchmarks-and-limits) &nbsp;·&nbsp; [Operator guide](docs/guide.md) &nbsp;·&nbsp; [Progress log](logs/README.md)
 
@@ -214,4 +215,4 @@ Recovery tags preserved in git history: `nyx-polybrain-pre-ui` (`0e2472b`) and `
 
 - **Local-only boundary:** NYX binds to loopback (`127.0.0.1`), uses pairing/access codes, keeps demo/live data isolated under `NYX_HOME`, and grants file tools only to folders you explicitly approve. Never commit profiles, databases, exports, pairing codes, or backups. See [SECURITY.md](SECURITY.md).
 - **Third-party notices:** See [NOTICE.md](NOTICE.md) for the bundled MIT-licensed Three.js library and provenance notes for the sampled 3D brain contour coordinates in `UI by User/js/brain-contour.js` (no external `.dae` / `.zip` mesh is redistributed in this repository).
-- **License:** No project-wide open-source license has been selected.
+- **License:** Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE). See [NOTICE.md](NOTICE.md) for separate third-party notices.
