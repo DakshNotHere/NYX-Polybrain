@@ -942,3 +942,17 @@ dialog.modal-card::backdrop {
   .dock.left, .dock.right { left: 10px; right: 10px; width: auto; }
   .activity-chip { display: none; }
 }
+
+.turn > details { margin-top: 6px; padding: 0; border: 0; }
+.turn > details > summary {
+  width: fit-content;
+  padding: 6px 2px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+  color: color-mix(in srgb, currentColor 78%, var(--muted));
+}
+.turn > details > summary::marker { color: var(--accent); }
+.turn > details > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.turn > details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.turn > details[open] > div { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; }

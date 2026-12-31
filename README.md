@@ -15,9 +15,16 @@
 
 ---
 
-**NYX Polybrain** is a local-first cognitive research prototype that gives a conversation a second life. Instead of folding dialogue, reflection, evidence checks, and planning into a single prompt, it coordinates specialized local model roles around a persistent SQLite + FTS5 memory store. When you send a message—or walk away from one—separate workers can look for contradictions, revisit assumptions, gather grounded citations, and surface a provisional proposal in the Inbox for your review.
+**NYX Polybrain** is a local AI research prototype. Separate workers can carry on a conversation, investigate a question and revise a conclusion when evidence changes. They share a persistent SQLite memory with full-text search.
 
-> **Status at a glance:** Local checkpoint `029c21a` passed 468 offline tests. All 50 live 4B/14B pairs showed overlapping generation. The **demo profile** uses scripted replies with the real scheduler, storage, recovery, and 3D HUD (no model downloads required). The **live profile** runs local models through Ollama. Sustaining useful independent investigations over days without new prompts remains an open research problem.
+| Parallel generation | Background cognition | Local verification |
+| :--- | :--- | :--- |
+| [**50/50** overlapping 4B and 14B trials](logs/2026-12-30-independent-workers.md) | [**1** question revisited after a forced exit](logs/2026-12-31-cognition.md) | [**473** offline tests passed](logs/2026-12-31-follow-ups.md) |
+
+> [!TIP]
+> **Try the new follow-ups** in the live profile. Ask NYX whether a habit implies a desire. Give it a minute to review its answer, then greet it in the same chat. If it has a new point, it can pick up the discussion. Expand **Sources** to inspect the evidence in either HUD.
+
+The **demo** runs scripted replies through the real scheduler and storage without model downloads. The **live profile** uses local models through Ollama. [Read the latest development log](logs/2026-12-31-follow-ups.md).
 
 ---
 
@@ -129,7 +136,7 @@ Every figure below comes directly from the repository logs, test suite, and live
 
 | Check | Recorded result | Honest caveat |
 | --- | --- | --- |
-| **Offline test suite** | 468 tests passed, one live test deselected. Live trials ran separately. | Offline coverage cannot establish live conversational quality. |
+| **Offline test suite** | 473 tests passed, one live test deselected. Live trials ran separately. | Offline coverage cannot establish live conversational quality. |
 | **Replication study** (`76a8617`) | **28/30** additional research checks vs **14/30** fixed model (`10/10` vs `6/10` complete, `8/10` vs `8/10` missing, **`10/10` vs `0/10` conflicting**) | Used synthetic documents and an earlier 9B config. Human quality and usefulness ratings remain deferred. |
 | **Mean inference latency** | `5.748s` (NYX) vs `3.389s` (fixed model) — **`1.696×`**, above the `1.5×` target | Scenario-grouped 95% bootstrap diff: `2.190–2.526s` across 5 scenarios. |
 | **Parallel generation** | [50/50 pairs](docs/reports/parallel-50.json) showed overlapping Ollama output. [Independent worker trial](logs/2026-12-30-independent-workers.md) recorded 1.148 s of research during speech. | One Windows host, 4B and 14B. Cache reloads cost 36 s across the benchmark. Packet timing cannot establish GPU kernel simultaneity. |
@@ -199,6 +206,7 @@ Reconstructed from the repository history (oldest → newest):
 | **Autonomy & overlap** | `7ceb30c` – `3442e71` | 60s unanswered reply self-review, Auto Turbo philosophical critiques, measured 4B/14B streaming overlap (`451–606 ms`), and strong-trait drift bounds. |
 | **Independent workers** | `067c8bd` to `671574f` | Parallel model scheduling, measured contention and crash recovery. |
 | **Persistent investigations** | `029c21a` | A live investigation resumed after forced exit and revised its finding after a correction. [18 calls and 9,121 tokens](docs/reports/agenda.json) over 135.48 seconds. |
+| **Conversational follow-ups** | `403908c` | [Same-chat reflection](logs/2026-12-31-follow-ups.md), separate project reports and expandable citations in both HUDs. |
 
 The latest recovery tags are `nyx-parallel-phase1` and `nyx-cognition-phase2`. Earlier checkpoints include `nyx-polybrain-pre-ui` (`0e2472b`) and `nyx-recovery-f366b85` (`f366b85`).
 
