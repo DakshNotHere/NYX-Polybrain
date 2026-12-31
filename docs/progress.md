@@ -18,3 +18,7 @@ Post-integration — The desktop live health endpoint was reachable. An output-l
 ## 2026-12-30 - Independent worker leases
 
 NYX now admits multiple tasks against measured runner capacity, with separate lease renewal, interruption, durable research stages and a serial fallback. The [experiment record](../logs/2026-12-30-independent-workers.md) includes unsuccessful memory-pressure runs and the [50-pair measurements](reports/parallel-50.json). The [provider guide](providers.md) describes qualification and safe cache reclamation. The ordinary desktop profile has not been recalibrated by these trials.
+
+## 31 December 2026 - Persistent investigations
+
+After [parallel worker qualification](../logs/2026-12-30-independent-workers.md) at `671574f`, replaced recurring unanswered-turn inference with one review and a durable, evidence-driven agenda. The [architecture guide](guide.md#what-happens-while-you-are-away) covers handoffs and reactivation. [Log 003](../logs/2026-12-31-cognition.md) records the initial stalled search, live forced-exit recovery, memory revision, costs and remaining limitations.

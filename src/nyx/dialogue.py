@@ -491,6 +491,31 @@ async def revisit(rt, task):
                     pulse=False,
                     adjustment=review.adjustment,
                 )
+        if not s.cfg.demo:
+            # Silence triggers one diagnostic. Research continues only while
+            # there is a question, a new source or a hypothesis to challenge.
+            s.finish(task, "idle review", refs)
+            s.q("update tasks set payload=? where id=?", (encode(data), task["id"]))
+            s.enqueue(
+                "discover",
+                {
+                    **{
+                        k: data[k] for k in ("session", "turn", "answer", "personality")
+                    },
+                    "refs": refs,
+                    "observation": observation if novel else "",
+                },
+                priority=3,
+            )
+            s.event(
+                "self_review",
+                "nyx",
+                task=task["id"],
+                round=data["round"],
+                novel=novel,
+                seconds=None,
+            )
+            return
         delay = max(
             review.revisit_minutes * 60, min(1800, 120 * 2 ** min(data["round"] - 1, 4))
         )

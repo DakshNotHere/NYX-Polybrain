@@ -174,6 +174,8 @@ class Store:
                 """select t.* from tasks t left join intentions i on i.id=t.intention
              where t.status in ('queued','retry-wait') and t.due<=? and ((t.kind='chat' and ?) or
                  (t.kind!='chat' and (? or (? and t.kind='ponder')) and (? or (? and t.kind='analyze'))))
+             and (t.kind!='discover' or
+                 (select count(*) from intentions where status in ('queued','running','paused','blocked')) < ?)
              and (t.kind!='ponder' or json_extract(t.payload,'$.early') is null
                   or json_extract(t.payload,'$.stage')=0
                   or exists(select 1 from turns a where a.id=json_extract(t.payload,'$.answer') and a.status='final'))
@@ -187,6 +189,7 @@ class Store:
                 borrow and not chat and capacity > 1,
                 background and ctrl["mode"] == "running",
                 explicit and ctrl["mode"] == "running",
+                self.cfg.max_active,
                 self.now(),
             )
             if not eligible:

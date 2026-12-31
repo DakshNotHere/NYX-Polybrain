@@ -463,7 +463,7 @@ class Views:
         for t in s.rows("select * from tasks where status='running'"):
             s.release(t, "memory changed")
         for job in s.rows(
-            "select id,payload from tasks where kind in ('ponder','revisit')"
+            "select id,payload from tasks where kind in ('ponder','revisit','discover')"
         ):
             if bad.intersection(json.loads(job["payload"]).get("refs", [])):
                 s.q(

@@ -6,9 +6,9 @@ import random
 import re
 import secrets
 from contextlib import suppress
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from . import analysis, dialogue, memory, parallel, personality
+from . import agenda, analysis, dialogue, memory, parallel, personality
 from .cognition import (
     check_reaction,
     direct_task,
@@ -157,6 +157,14 @@ class Runtime(Views):
                     self.s.event(
                         "preempt", elapsed=self.clock.elapsed() - start, task=task["id"]
                     )
+            if (
+                path == "/turns"
+                and self.cfg.background
+                and self.s.q(
+                    "select 1 from intentions where status='completed' and json_extract(state,'$.agenda') is not null limit 1"
+                ).fetchone()
+            ):
+                self.relay.reactivate()
             if path == "/controls" and data["action"] == "stop":
                 self.stop.set()
             if path == "/controls" and data["action"] == "resume":
@@ -198,6 +206,8 @@ class Runtime(Views):
         s = self.s
         monitors: set[asyncio.Task] = set()
         reclaimed = False
+        watch_delay = 1.0
+        check_at = 0.0
         try:
             while not self.closing:
                 self.wake.clear()
@@ -251,6 +261,31 @@ class Runtime(Views):
                 timeout = max(0.01, due - s.now()) if due else None
                 if self.pressure:
                     timeout = min(2, timeout or 2)
+                # Poll approved evidence only when an inquiry can benefit.
+                # File checks back off independently of inference. No model
+                # runs merely because a timer fired.
+                if (
+                    not self.workers
+                    and not self.pressure
+                    and self.cfg.background
+                    and self.cfg.collaborative
+                    and self.cfg.roots
+                    and s.control()["mode"] == "running"
+                    and s.q(
+                        "select 1 from intentions where status='completed' and json_extract(state,'$.agenda') is not null limit 1"
+                    ).fetchone()
+                ):
+                    now = self.clock.elapsed()
+                    if now >= check_at:
+                        stats = self.mem.index()
+                        self.relay.reactivate()
+                        watch_delay = (
+                            1.0 if stats["indexed"] else min(120.0, watch_delay * 2)
+                        )
+                        check_at = now + watch_delay
+                        if self.wake.is_set():
+                            continue
+                    timeout = min(timeout or watch_delay, max(0.05, check_at - now))
                 with suppress(TimeoutError):
                     await asyncio.wait_for(self.wake.wait(), timeout)
         finally:
@@ -302,6 +337,20 @@ class Runtime(Views):
         code = exc.code if isinstance(exc, ProviderError) else type(exc).__name__
         if isinstance(exc, Limit):
             code = str(exc)
+            if (
+                code == "daily allowance"
+                and t["kind"] in ("inquiry", "discover")
+                and self.s.current(t)
+            ):
+                now = datetime.fromtimestamp(self.s.now())
+                reset = (now + timedelta(days=1)).replace(
+                    hour=0, minute=0, second=0, microsecond=0
+                )
+                with self.s.tx():
+                    self.s.release(
+                        t, code, "retry-wait", reset.timestamp() - self.s.now()
+                    )
+                return
         malformed = isinstance(exc, ValueError) or code in ("invalid", "output_limit")
         retry = (
             (
@@ -383,6 +432,8 @@ class Runtime(Views):
             await analysis.step(self, t)
         elif t["kind"] == "ponder":
             await dialogue.step(self, t)
+        elif t["kind"] == "discover":
+            await agenda.discover(self, t)
         elif t["kind"] == "revisit":
             await dialogue.revisit(self, t)
         else:
@@ -393,7 +444,10 @@ class Runtime(Views):
             if left <= 0:
                 raise Limit("time allowance")
             async with asyncio.timeout(left):
-                await self.relay.step(t)
+                if t["kind"] == "inquiry":
+                    await agenda.investigate(self, t)
+                else:
+                    await self.relay.step(t)
 
     async def infer(
         self,

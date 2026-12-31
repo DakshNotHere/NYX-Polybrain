@@ -43,6 +43,7 @@ class Relay:
         revision_of=None,
         evidence=(),
         owner=None,
+        agenda=None,
     ):
         from datetime import datetime
 
@@ -120,6 +121,24 @@ class Relay:
             "queries": [],
             "unchanged": 0,
         }
+        if agenda:
+            state["agenda"] = agenda
+            if revision_of:
+                previous_state = json.loads(revision_of["state"])
+                old = previous_state.get("memory")
+                if old and self.mem.valid(old):
+                    state["prior"] = {
+                        k: previous_state[k] for k in ("memory", "claim", "confidence")
+                    }
+                    state["sources"] = list(
+                        dict.fromkeys([*evidence, *previous_state["sources"]])
+                    )
+                elif previous_state.get("missing"):
+                    state["missing"] = (
+                        previous_state["missing"]
+                        if all(self.mem.valid(k) for k in previous_state["sources"])
+                        else "Prior evidence retired. Re-evaluate from current records only."
+                    )
         s.q(
             """insert into intentions(id,title,reason,goal_key,priority,status,refs,completion,state,ts,updated,previous)
         values(?,?,?,?,?,'queued',?,?,?,?,?,?)""",
@@ -142,7 +161,7 @@ class Relay:
                 "select parent from dependencies where child=?", previous
             ):
                 s.depend(key, edge["parent"])
-        s.enqueue("research", {}, key, priority)
+        s.enqueue("inquiry" if agenda else "research", {}, key, priority)
         s.event("intention", intention=key)
         return key
 
@@ -163,7 +182,10 @@ class Relay:
         cursor = s.q(
             "select coalesce(max(rowid),0) from mem_records where kind='file'"
         ).fetchone()[0]
-        if not cursor:
+        statement_cursor = s.q(
+            "select coalesce(max(rowid),0) from mem_records where kind in ('statement','correction')"
+        ).fetchone()[0]
+        if not cursor and not statement_cursor:
             return
         # Startup may index the project after the request was saved. Those files
         # are already available to the first research step.
@@ -191,7 +213,7 @@ class Relay:
                     (encode(refs + state["sources"]),),
                 ).fetchone()[0]
             if (
-                cursor <= boundary
+                max(cursor, statement_cursor if state.get("agenda") else 0) <= boundary
                 or not refs
                 or not all(self.mem.valid(k) for k in refs)
             ):
@@ -230,6 +252,26 @@ class Relay:
                 self.cfg.research_hits,
             )
             fresh = [r["id"] for r in updates if self.mem.valid(r["id"])]
+            if state.get("agenda") and statement_cursor > boundary:
+                # Derived summaries cannot wake their own question. A repeated
+                # user statement does not constitute another observation.
+                terms = words(query + " " + goal["title"])
+                for row in s.rows(
+                    """select id,text from mem_records r
+                  where rowid>? and kind in ('statement','correction') and state='current'
+                  and not exists(select 1 from mem_records old where old.version=r.version and old.rowid<=?)
+                  order by rowid desc""",
+                    boundary,
+                    boundary,
+                ):
+                    if (
+                        len(terms & words(row["text"])) >= min(2, len(terms))
+                        and terms
+                        and self.mem.valid(row["id"])
+                    ):
+                        fresh.append(row["id"])
+                        if len(fresh) >= self.cfg.research_hits:
+                            break
             if not fresh:
                 continue
             with s.tx():
@@ -245,6 +287,7 @@ class Relay:
                         revision_of=goal,
                         owner=state.get("personality"),
                         evidence=fresh,
+                        agenda=state.get("agenda"),
                     )
                     if key is None:
                         continue
@@ -252,6 +295,7 @@ class Relay:
                     key = goal["id"]
                     # Rebuild the next prompt without retired text. Keep the same
                     # intention, usage, dependencies and attempt counters.
+                    agenda = state.get("agenda")
                     state = {
                         "personality": state.get("personality")
                         or personality.active(s),
@@ -263,13 +307,15 @@ class Relay:
                         "queries": state["queries"],
                         "unchanged": 0,
                     }
+                    if agenda:
+                        state["agenda"] = agenda
                     s.q(
                         "update intentions set state=?,status='queued',error=null,revision=revision+1,updated=? where id=?",
                         (encode(state), s.now(), key),
                     )
                     s.q(
-                        "update tasks set status='queued',kind='research',error=null,due=? where intention=? and status='blocked'",
-                        (s.now(), key),
+                        "update tasks set status='queued',kind=?,error=null,due=? where intention=? and status='blocked'",
+                        ("inquiry" if agenda else "research", s.now(), key),
                     )
                 s.event("new_evidence", intention=key, previous=goal["id"], refs=fresh)
             self.rt.wake.set()

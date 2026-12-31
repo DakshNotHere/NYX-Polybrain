@@ -2,6 +2,8 @@
 
 **Log 001 · 30 December 2026 · Code assessed at `3442e71`**
 
+**31 December update** - [Log 003](2026-12-31-cognition.md) reassesses all 36 goals after live parallel and autonomous revision trials. P0 reached 62%, P1 70%, P2 75% and P3 4.2%. The weighted estimate is **65.6%**. The original snapshot follows.
+
 **Overall estimate: 58.6%** (about 59%). The cognitive architecture is in place. The largest remaining gap is choosing and sustaining worthwhile research without a new message from the owner.
 
 This entry records the 36-goal assessment from the project conversation. The scores are engineering judgments based on a read-only source review and earlier experiments. They are not acceptance-test pass rates or estimates of time remaining. The scope includes later ambitions beyond the original foundation.

@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-31",
+  "fixture": "eval/agenda_trial.py",
+  "user_messages": 1,
+  "exit_after_candidate": 77,
+  "candidate": "The lab and field tests did not use the same sampling interval.",
+  "recovered": "The lab and field tests did not use the same sampling interval.",
+  "revised": "The lab and field tests used the same sampling interval.",
+  "revisions": [
+    {
+      "title": "Did the lab and field tests use the same sampling interval?",
+      "steps": 2,
+      "status": "completed",
+      "confidence": "provisional"
+    },
+    {
+      "title": "Did the lab and field tests use the same sampling interval?",
+      "steps": 2,
+      "status": "completed",
+      "confidence": "provisional"
+    }
+  ],
+  "elapsed_seconds": 135.48,
+  "usage": [
+    {
+      "role": "conversation",
+      "status": "completed",
+      "calls": 1,
+      "inputs": 445,
+      "outputs": 98,
+      "seconds": 1.141
+    },
+    {
+      "role": "evaluation",
+      "status": "completed",
+      "calls": 5,
+      "inputs": 2296,
+      "outputs": 441,
+      "seconds": 36.094
+    },
+    {
+      "role": "planning",
+      "status": "completed",
+      "calls": 3,
+      "inputs": 1599,
+      "outputs": 299,
+      "seconds": 27.422
+    },
+    {
+      "role": "reasoning",
+      "status": "completed",
+      "calls": 5,
+      "inputs": 1863,
+      "outputs": 402,
+      "seconds": 42.829
+    },
+    {
+      "role": "reflection",
+      "status": "completed",
+      "calls": 3,
+      "inputs": 1301,
+      "outputs": 168,
+      "seconds": 15.437
+    },
+    {
+      "role": "research",
+      "status": "completed",
+      "calls": 1,
+      "inputs": 174,
+      "outputs": 35,
+      "seconds": 3.703
+    }
+  ],
+  "extra_calls_unrelated": 0,
+  "extra_calls_duplicate": 0
+}

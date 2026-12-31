@@ -99,7 +99,7 @@ flowchart LR
 | **Reasoning** | `qwen3:14b` | Produces a short brief before the reply in the standard multi-model path. |
 | **Conversation** | `qwen3.5:4b` | Fast speaker with thinking disabled, shaped by the active personality voice and cues. Expand **roles used** under any reply to inspect completed calls. |
 | **Research** | `qwen3:14b` | Extracts source-grounded evidence. After a successful `nyx parallel` calibration trial, can overlap with 4B streaming reply generation. |
-| **Reflection** | `qwen3:14b` | Reviews up to six recent exchanges—and revisits unanswered live replies after 60 seconds (then every 2–30 minutes)—to test assumptions and propose follow-ups. |
+| **Reflection** | `qwen3:14b` | Reviews recent messages and checks an unanswered live reply once after 60 seconds. Worthwhile questions become persistent investigations. |
 | **Evaluation & Planning** | `qwen3:14b` / `qwen4:35b-a3b` | Critiques proposals and schedules next steps. **Turbo** (manual or Auto Turbo on philosophical turns) routes selected work to a calibrated 35B model exclusively, falling back to 14B. |
 
 Background work respects **Pause**, **Stop**, RAM high/low watermarks (88% / 82% in the measured host profile; 85% / 75% default), and daily allowances. Set `coordination = "single"` to skip extra dialogue passes.
@@ -121,13 +121,13 @@ Full mechanics, legacy reference notes, and recovery formats live in [docs/repor
 
 ## Progress, benchmarks and limits
 
-<img src="docs/assets/nyx-progress.svg" alt="36-goal weighted progress audit showing 58.6 percent overall completion and replication comparison of 28/30 versus 14/30 additional research checks" width="100%">
+<img src="docs/assets/nyx-progress.svg" alt="36-goal weighted progress audit showing 65.6 percent overall completion and replication comparison of 28/30 versus 14/30 additional research checks" width="100%">
 
 Every figure below comes directly from the repository logs, test suite, and live experiment reports—along with what it does **not** prove.
 
 | Check | Recorded result | Honest caveat |
 | --- | --- | --- |
-| **Offline test suite** | 454 offline tests passed at the Phase 1 checkpoint. Live worker trials ran separately. | Offline coverage cannot establish live conversational quality. |
+| **Offline test suite** | 468 tests passed, one live test deselected. Live trials ran separately. | Offline coverage cannot establish live conversational quality. |
 | **Replication study** (`76a8617`) | **28/30** additional research checks vs **14/30** fixed model (`10/10` vs `6/10` complete, `8/10` vs `8/10` missing, **`10/10` vs `0/10` conflicting**) | Used synthetic documents and an earlier 9B config. Human quality and usefulness ratings remain deferred. |
 | **Mean inference latency** | `5.748s` (NYX) vs `3.389s` (fixed model) — **`1.696×`**, above the `1.5×` target | Scenario-grouped 95% bootstrap diff: `2.190–2.526s` across 5 scenarios. |
 | **Parallel generation** | [50/50 pairs](docs/reports/parallel-50.json) showed overlapping Ollama output. [Independent worker trial](logs/2026-12-30-independent-workers.md) recorded 1.148 s of research during speech. | One Windows host, 4B and 14B. Cache reloads cost 36 s across the benchmark. Packet timing cannot establish GPU kernel simultaneity. |
@@ -142,7 +142,7 @@ Every figure below comes directly from the repository logs, test suite, and live
 | Windows desktop launcher (`NYX.exe`), Credential Manager DPAPI storage, tray menu | **Implemented** | Detects existing instances, auto-starts per-user Ollama if offline on `127.0.0.1:11566`, authenticated restart. |
 | 256-trait personality matrix, local description scoring, locks, snapshots & JSON | **Implemented** | Long-term natural voice consistency needs longitudinal owner evaluation. |
 | 4B + 14B overlapped generation & Auto Turbo 35B critique | **Experimental** | Qualified model runners can serve independent tasks. Turbo remains exclusive. |
-| Multi-day autonomous curiosity, belief revision & independent research agenda | **Open research** | Rated **52%** in [Log 001](logs/2026-12-30-polybrain-progress-audit.md) — next milestone is an unattended overnight run. |
+| Persistent inquiry and belief revision | **Experimental** | [One live question](logs/2026-12-31-cognition.md) survived process loss, changed with new evidence and slept through duplicate evidence. Multi-day independent curiosity remains open. |
 | OS control, desktop/app automation, voice, multimodal perception, smart-home | **Deferred / future** | Deliberately weighted at **2%** in the audit (`4.2%` complete); out of scope for the core prototype. |
 
 ---
