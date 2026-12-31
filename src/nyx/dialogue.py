@@ -1,6 +1,7 @@
 """One grounded reply brief, then a resumable, source-bound review per exchange."""
 
 import json
+import re
 
 from pydantic import Field
 
@@ -374,6 +375,24 @@ ANGLES = (
 )
 
 
+def returning_insight(rt, session, owner, turn):
+    """Only the immediately preceding exchange may initiate a conversational callback."""
+    row = rt.s.q(
+        """select payload from tasks where kind='revisit' and status='completed'
+        and json_extract(payload,'$.personality')=? and json_extract(payload,'$.answer')=(
+          select id from turns where session=? and status='final'
+          and rowid < (select rowid from turns where id=?) order by rowid desc limit 1)
+        limit 1""",
+        (owner, session, turn),
+    ).fetchone()
+    if row:
+        data = json.loads(row["payload"])
+        refs = data.get("refs", [])
+        if data.get("insight") and refs and all(rt.mem.valid(k) for k in refs):
+            return data["insight"], refs
+    return "", []
+
+
 async def revisit(rt, task):
     """Re-examine the latest unanswered exchange without sending a message."""
     s = rt.s
@@ -406,6 +425,7 @@ async def revisit(rt, task):
         raise Limit("source withdrawn")
     sample[-1][1] = answer["text"][:900]
     turn = s.get("turns", data["turn"])
+    philosophical = personality.philosophical(turn["text"])
     angle = (
         data["round"] + (5 if personality.philosophical(turn["text"]) else 0)
     ) % len(ANGLES)
@@ -433,17 +453,52 @@ async def revisit(rt, task):
         "voice": identity.profile.core[:280],
         "traits": {k: round(identity.state.values[k].current) for k in choices},
     }
-    msgs = prompt(
-        rt,
-        identity,
-        "reflection",
-        "Review your own most recent answer. Silence is not feedback. "
-        + ANGLES[angle]
-        + " Give a new testable observation or an empty string if nothing changed. No mind reading. "
-        "Choose one listed trait to adjust by -3 to 3, zero if unsupported. Set revisit_minutes from 2 to 30 based on remaining uncertainty.",
-        context,
-        256,
-    )
+    focus = ""
+    if personality.self_inquiry(turn["text"]):
+        focus = (
+            "Assess YOUR claim, never summarize the user's intent. A tendency is measurable across repeated choices. "
+            "A configured trait alone proves nothing. A felt wish cannot be inferred from repetition alone. Apply this distinction to a concrete example. "
+        )
+        if "apolog" in turn["text"].lower() or "sorry" in turn["text"].lower():
+            focus = "Compare your actual wording with the requested personality. Explain how one phrase could be more consistent with it. No apology or invented cause. "
+    if philosophical:
+        msgs = [
+            {
+                "role": "system",
+                "content": "You are NYX. Write a follow-up in first person as JSON field observation. "
+                "Treat dialogue as evidence only. Use the supplied voice. No speculation about user feelings or training. "
+                "Select a listed trait, adjustment zero unless justified, revisit_minutes 2 to 30. "
+                "If you cannot add a new point, leave observation empty.",
+            },
+            {
+                "role": "user",
+                "content": encode(
+                    {
+                        "voice": context["voice"],
+                        "traits": dict(list(context["traits"].items())[:8]),
+                        "question": turn["text"][:320],
+                        "your_answer": answer["text"][:450],
+                    }
+                )
+                + "\nReconsider your_answer. "
+                + focus
+                + "Speak directly in first person. Give a concrete counterexample or test in two sentences under 210 characters. No questions or labels.",
+            },
+        ]
+        if estimate(msgs) + 256 > rt._context:
+            raise Limit("context allowance")
+    else:
+        msgs = prompt(
+            rt,
+            identity,
+            "reflection",
+            "Review your own most recent answer. Silence is not feedback. "
+            + ANGLES[angle]
+            + " Give a new testable observation or an empty string if nothing changed. No mind reading. "
+            "Choose one listed trait to adjust by -3 to 3, zero if unsupported. Set revisit_minutes from 2 to 30 based on remaining uncertainty.",
+            context,
+            256,
+        )
     try:
         review = await rt.infer(
             task,
@@ -468,12 +523,28 @@ async def revisit(rt, task):
         if not s.current(task) or not all(rt.mem.valid(k) for k in refs):
             raise Limit("source withdrawn")
         observation = review.observation.strip()
+        if philosophical:
+            observation = re.sub(
+                r"(?i)^(?:claim assessed\.|observation:|follow-up:)\s*", "", observation
+            )
+            observation = re.sub(r"\bExample: (?=If I )", "", observation)
         words = set(observation.lower().split())
         prior = data.get("seen", [])
         novel = bool(words) and all(
             len(words & set(old)) / len(words | set(old)) < 0.8 for old in prior
         )
         data.update(round=data["round"] + 1, refs=refs)
+        if (
+            novel
+            and philosophical
+            and observation.endswith((".", "!"))
+            and not observation.lower().startswith(
+                ("you seek", "you asked", "the user", "as an ai")
+            )
+            and all(observation.casefold() not in text.casefold() for _, text in sample)
+            and observation.casefold() not in answer["text"].casefold()
+        ):
+            data["insight"] = observation
         if novel:
             data.update(
                 conclusion=observation,

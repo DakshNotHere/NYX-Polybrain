@@ -607,13 +607,51 @@ class Runtime(Views):
                 re.IGNORECASE,
             )
         )
+        insight = ""
+        if (
+            greeting
+            and self.cfg.collaborative
+            and self.cfg.background
+            and not self.quiet()
+        ):
+            insight, links = dialogue.returning_insight(
+                self, session, owner, turn["id"]
+            )
+            if (
+                insight
+                and safe_text(insight)
+                and not re.search(
+                    r"(?i)(?:record #?\d+|##|turn/|provisional proposal|pass if|project evidence|historical cause|as an ai|training data|probability weights|\b[0-9a-f]{8}-[0-9a-f]{4}-)",
+                    insight,
+                )
+            ):
+                refs.extend(links)
+            else:
+                insight = ""
         pending = None
         for row in s.rows(
             "select * from deliveries where status in ('pending','acknowledged','surfaced') order by ts desc limit 20"
         ):
+            if insight:
+                break
             cites = json.loads(row["refs"])
             if not all(self.mem.valid(ref) for ref in cites):
                 continue
+            if greeting and not self.cfg.demo:
+                goal = s.get("intentions", row["intention"])
+                if json.loads(goal["state"]).get("personality", owner) != owner:
+                    continue
+                origins = s.rows(
+                    "select session,text from turns where source in (select value from json_each(?))",
+                    goal["refs"],
+                )
+                if not any(r["session"] == session for r in origins):
+                    continue
+                if any(
+                    personality.philosophical(r["text"]) and not direct_task(r["text"])
+                    for r in origins
+                ):
+                    continue
             match = len(words(text) & words(row["text"])) >= 3
             if (row["status"] == "pending" and greeting and not self.quiet()) or (
                 match and direct_task(text)
@@ -643,8 +681,15 @@ class Runtime(Views):
             )
             s.event("delta", id=key, session=session)
 
-        if pending:
-            answer = "I have a follow-up ready.\n\n" + pending["text"]
+        if insight:
+            answer = insight
+        elif pending:
+            if greeting and not self.cfg.demo:
+                answer = (
+                    "I have a research follow-up in the inbox. " + goal["title"][:160]
+                )
+            else:
+                answer = "I have a follow-up ready.\n\n" + pending["text"]
         elif direct_task(text):
             with s.tx():
                 intent = self.relay.create(
@@ -848,14 +893,23 @@ class Runtime(Views):
                 (answer, encode(list(dict.fromkeys(refs))), key),
             )
             s.finish(t, "reply", refs)
-            if pending:
+            if pending or insight:
                 personality.learn(s, owner, revision, {}, 0, "dialogue", pulse=True)
                 dialogue.schedule_review(s, params, owner)
-            if not pending:
+            if not pending and not insight:
                 personality.learn(
                     s, owner, revision, effects, reliability, "dialogue", pulse=True
                 )
                 if self.cfg.collaborative and self.cfg.background:
                     dialogue.enqueue(s, params, owner, research)
-            if not pending and eligible(text):
+            if (
+                not pending
+                and not insight
+                and eligible(text)
+                and not personality.philosophical(text)
+                and not re.search(
+                    r"(?i)\bi (?:need|want|expect) you to be (?:more |less )?(?:accurate|honest|useful|direct|cynical)\b",
+                    text,
+                )
+            ):
                 s.enqueue("scan", {"turn": turn["id"], "personality": owner})

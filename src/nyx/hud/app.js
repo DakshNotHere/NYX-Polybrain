@@ -164,7 +164,12 @@ function turn(record) {
     el.append(node("small", record.status));
   }
   showParticipants(el,record);
-  el.append(references(record));
+  const refs = references(record);
+  if (refs.childElementCount) {
+    const sources = node("details");
+    sources.append(node("summary", "Sources (" + refs.childElementCount + ")"), refs);
+    el.append(sources);
+  }
   return el;
 }
 function atBottom() {

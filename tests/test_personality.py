@@ -623,3 +623,83 @@ async def test_unanswered_live_turn_schedules_once_across_restart(tmp_path):
         assert rt.inspect("/status", {})["idle_review"] is None
     finally:
         await rt.close()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "do you not hold wishes or tendencies of its own",
+        "what do you want",
+        "if you are supposed to be cynical why apologize",
+        "why do you always apologize?",
+    ],
+)
+def test_self_inquiry(text):
+    assert p.philosophical(text)
+    assert not p.philosophical("What do you want me to upload?")
+
+
+async def test_personal_followup(tmp_path):
+    from nyx import dialogue
+
+    rt = Runtime(
+        Settings(home=tmp_path, profile="live", models=["qwen3.5:4b", "qwen3:14b"])
+    )
+    s = rt.s
+    observed = []
+
+    async def infer(t, role, messages, simulated, schema=None, **kw):
+        observed.append(messages)
+        if schema is dialogue.Revision:
+            return schema(
+                observation="A recurring apology could be measured across different voices.",
+                trait="challenge",
+                adjustment=0,
+                revisit_minutes=2,
+            )
+        if schema:
+            return schema.model_validate_json(simulated)
+        return "I have no wishes."
+
+    rt.infer = infer
+
+    async def send(text):
+        item = await rt.request("POST", "/turns", {"request_id": uid(), "text": text})
+        await rt.dispatch(s.claim())
+        return s.get("turns", item["answer"])
+
+    try:
+        answer = await send("do you not hold wishes or tendencies of its own")
+        assert answer["status"] == "final"
+        assert not s.rows("select id from tasks where kind='scan'")
+        s.q("update tasks set due=0,priority=99 where kind='revisit'")
+        await dialogue.revisit(rt, s.claim())
+        assert "counterexample" in observed[-1][1]["content"]
+        greeting = await send("hello")
+        assert greeting["status"] == "final"
+        assert "recurring apology" in greeting["text"]
+        source = s.one(
+            "select source from turns where role='user' order by rowid limit 1"
+        )["source"]
+        with s.tx():
+            goal = rt.relay.create(
+                "personal wishes",
+                "personal wishes",
+                "legacy",
+                [source],
+                "personal wishes",
+                "check",
+                9,
+                owner=p.active(s),
+            )
+            s.q(
+                "insert into deliveries values(?,?,?,?,'pending',?)",
+                (uid(), goal, "## Provisional proposal", json.dumps([source]), s.now()),
+            )
+        again = await send("hi")
+        assert again["status"] == "final"
+        assert "recurring apology" not in again["text"]
+        assert "proposal" not in again["text"]
+        assert s.one("select status from deliveries")["status"] == "pending"
+    finally:
+        await rt.close()

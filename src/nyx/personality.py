@@ -478,7 +478,23 @@ FEATURES = {
 }
 
 
+def self_inquiry(text):
+    """Questions about NYX's motives or a mismatch in its expressed character."""
+    return bool(
+        re.search(
+            r"(?i)\b(?:what do you (?:really |actually )?want(?: from life)?[?.! ]*$|"
+            r"(?:do|can|would|could) you (?:not |really |actually )*(?:have|hold|feel|develop|possess|form|experience)\b.{0,60}\b(?:wishes|wants|desires?|tendencies|preferences?|intentions?|goals? of your own)|"
+            r"(?:your|your own|intrinsic) (?:wishes|desires|tendencies|motives)|"
+            r"why (?:do you |are you |did you |keep |always )*(?:apologi[sz]\w*|say sorry|act like (?:an? )?(?:ai |simpleton )?assistant)|"
+            r"if you (?:are|were) supposed to be .{1,48}why\b)",
+            " ".join(text.split()),
+        )
+    )
+
+
 def philosophical(text):
+    if self_inquiry(text):
+        return True
     return bool(
         re.search(
             r"(?i)\b(?:philosoph\w*|metaphys\w*|conscious\w*|sentien\w*|qualia|existential\w*|"

@@ -684,7 +684,11 @@ function renderTurn(record) {
   }
   showParticipants(article,record);
   const refs = renderRefs(record);
-  if (refs.childElementCount) article.append(refs);
+  if (refs.childElementCount) {
+    const sources = el("details");
+    sources.append(el("summary", "Sources (" + refs.childElementCount + ")"), refs);
+    article.append(sources);
+  }
   return article;
 }
 
