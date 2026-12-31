@@ -17,7 +17,7 @@
 
 **NYX Polybrain** is a local-first cognitive research prototype that gives a conversation a second life. Instead of folding dialogue, reflection, evidence checks, and planning into a single prompt, it coordinates specialized local model roles around a persistent SQLite + FTS5 memory store. When you send a message—or walk away from one—separate workers can look for contradictions, revisit assumptions, gather grounded citations, and surface a provisional proposal in the Inbox for your review.
 
-> **Status at a glance:** Built and verified locally on commit `3442e71`. The **demo profile** uses scripted replies with the real scheduler, storage, recovery, and 3D HUD (no model downloads required). The **live profile** runs local models through Ollama. Sustaining useful independent investigations over days without new prompts remains an open research problem.
+> **Status at a glance:** Local checkpoint `029c21a` passed 468 offline tests. All 50 live 4B/14B pairs showed overlapping generation. The **demo profile** uses scripted replies with the real scheduler, storage, recovery, and 3D HUD (no model downloads required). The **live profile** runs local models through Ollama. Sustaining useful independent investigations over days without new prompts remains an open research problem.
 
 ---
 
@@ -123,6 +123,8 @@ Full mechanics, legacy reference notes, and recovery formats live in [docs/repor
 
 <img src="docs/assets/nyx-progress.svg" alt="36-goal weighted progress audit showing 65.6 percent overall completion and replication comparison of 28/30 versus 14/30 additional research checks" width="100%">
 
+**[Log 003](logs/2026-12-31-cognition.md) estimates overall progress at 65.6%**, up from 58.6%. The category scores are P0 62%, P1 70%, P2 75% and P3 4.2%. These are engineering estimates.
+
 Every figure below comes directly from the repository logs, test suite, and live experiment reports—along with what it does **not** prove.
 
 | Check | Recorded result | Honest caveat |
@@ -195,8 +197,10 @@ Reconstructed from the repository history (oldest → newest):
 | **3D HUD & launcher** | `0e2472b` – `c899bff` | Owner-designed `UI by User` WebGL constellation brain integrated as the default `/hud` alongside `/classic`, plus Windows `NYX.exe` tray launcher with Credential Manager auth. |
 | **Personality & Turbo** | `5726853` – `788e432` | 256-trait matrix persisted across roles, chat creation/history/purge, authenticated restart, local owner description scoring, 14B brief routing, and Turbo 35B path. |
 | **Autonomy & overlap** | `7ceb30c` – `3442e71` | 60s unanswered reply self-review, Auto Turbo philosophical critiques, measured 4B/14B streaming overlap (`451–606 ms`), and strong-trait drift bounds. |
+| **Independent workers** | `067c8bd` to `671574f` | Parallel model scheduling, measured contention and crash recovery. |
+| **Persistent investigations** | `029c21a` | A live investigation resumed after forced exit and revised its finding after a correction. [18 calls and 9,121 tokens](docs/reports/agenda.json) over 135.48 seconds. |
 
-Recovery tags preserved in git history: `nyx-polybrain-pre-ui` (`0e2472b`) and `nyx-recovery-f366b85` (`f366b85`).
+The latest recovery tags are `nyx-parallel-phase1` and `nyx-cognition-phase2`. Earlier checkpoints include `nyx-polybrain-pre-ui` (`0e2472b`) and `nyx-recovery-f366b85` (`f366b85`).
 
 ---
 
@@ -206,7 +210,7 @@ Recovery tags preserved in git history: `nyx-polybrain-pre-ui` (`0e2472b`) and `
 | --- | --- |
 | **Usage & operations** | [Operator guide](docs/guide.md) · [Providers](docs/providers.md) · [Memory](docs/memory.md) · [API](docs/api.md) · [Recovery](docs/recovery.md) |
 | **Architecture & design** | [Foundation specification](docs/NYX_POLYBRAIN_FOUNDATION.md) · [Implementation plan](docs/NYX_IMPLEMENTATION_PLAN.md) · [Development progress](docs/progress.md) |
-| **Research & reports** | [Progress audit (Log 001)](logs/2026-12-30-polybrain-progress-audit.md) · [Replication study](docs/reports/replication.md) · [Personality matrix report](docs/reports/personality.md) · [Main audit](docs/reports/main-audit.md) · [R1 report](docs/reports/r1.md) · [Scorecard](docs/scorecard.md) · [Blind review](docs/review.md) · [Evaluation rubrics](eval/rubrics/README.md) |
+| **Research & reports** | [Latest assessment (Log 003)](logs/2026-12-31-cognition.md) / [Original audit (Log 001)](logs/2026-12-30-polybrain-progress-audit.md) · [Replication study](docs/reports/replication.md) · [Personality matrix report](docs/reports/personality.md) · [Main audit](docs/reports/main-audit.md) · [R1 report](docs/reports/r1.md) · [Scorecard](docs/scorecard.md) · [Blind review](docs/review.md) · [Evaluation rubrics](eval/rubrics/README.md) |
 | **Project & governance** | [Progress logs](logs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](NOTICE.md) |
 
 ---
